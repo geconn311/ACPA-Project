@@ -30,7 +30,7 @@ def stop_bgm():
 class InteractiveKitchen:
     def __init__(self, root):
         self.root = root
-        self.root.title("Kitchen Espionage - Part 1: Flush+Reload Cache Side-Channel")
+        self.root.title("Silicon Breach — Part 1: OpenSSL Flush+Reload Cache Side-Channel (CVE-2014-0076)")
         self.root.configure(bg="#070b14")
 
         # Launch maximized
@@ -86,27 +86,24 @@ class InteractiveKitchen:
         )
         inst_text_widget.pack(fill="both", expand=True)
         part1_guide = (
-            "🎯 MISSION OBJECTIVE\n"
-            "Extract the 6 secret VIP memory addresses (0–19) using a Flush+Reload cache side-channel attack.\n\n"
-            "⚙️ HARDWARE ANALOGY\n"
-            "• Prep Counter = L1 Data SRAM\n"
-            "  Fast on-die hit (<80 cycles)\n"
-            "• Walk-In Freezer = DDR4 DRAM\n"
-            "  Slow off-chip miss (>250 cycles)\n"
-            "• Unprobed cells stay HIDDEN until timed via rdtsc!\n\n"
-            "📋 4 ATTACK STEPS\n"
+            "🎯 REAL-WORLD SCENARIO\n"
+            "You share a multi-tenant cloud host with a TLS server linked to libcrypto.so (OpenSSL). OS page deduplication (KSM) maps both processes to the SAME physical DRAM frames.\n\n"
+            "⚙️ HARDWARE ARCHITECTURE\n"
+            "• L1 Data SRAM (32KB): On-die hit (<80 cycles)\n"
+            "• DDR4 DRAM (Pages 0–19): Off-chip miss (>250 cycles)\n"
+            "• Unprobed T-table lines stay OPAQUE until timed via rdtsc!\n\n"
+            "📋 4 ATTACK STEPS (UNLOCK SEC B)\n"
             "1. Flush Cache (clflush)\n"
-            "   Evicts shared library/KSM lines from L1/L2/L3 to DRAM [V=0]. Skipping this leaves stale hits!\n\n"
-            "2. Trigger Victim\n"
-            "   Victim secretly loads 6 shared addresses into L1 SRAM.\n\n"
+            "   Evicts shared libcrypto.so lines from L1/L2/L3 to DRAM [V=0]. Skipping this leaves stale hits!\n\n"
+            "2. Trigger Victim TLS Sign\n"
+            "   Victim secretly accesses 6 cryptographic T-table lines, loading them into L1 SRAM.\n\n"
             "3. Probe via rdtsc (19 Budget)\n"
             "   Click any DRAM cell or pick 0–19 & click Time Access:\n"
             "   • <80 cycles = L1 HIT (Victim!)\n"
             "   • >250 cycles = DRAM MISS\n"
             "   Note: Probing a miss reloads it into L1!\n\n"
-            "4. Submit & Section B Gate\n"
-            "   Enter all 6 discovered hits, then pass Section B to unlock Part 2.\n\n"
-            "🔬 Click 'Section B: Tech Deep Dive' for x86 clflush & rdtsc code."
+            "4. Submit & Unlock Section B\n"
+            "   Submit all 6 discovered T-table indices to unlock the Section B Hardware Exam & Part 2."
         )
         inst_text_widget.insert("1.0", part1_guide)
         inst_text_widget.config(state="disabled")
@@ -158,9 +155,9 @@ class InteractiveKitchen:
         header_frame.grid(row=0, column=0, columnspan=2, pady=(0, 6), sticky="ew")
         tk.Label(header_frame, text="⚡ PART 1 (SECTION A): FLUSH+RELOAD HARDWARE ATTACK CONSOLE", bg="#0f172a", fg="#38bdf8", font=("Consolas", 11, "bold")).pack(side="left")
 
-        self.btn_audio = tk.Button(header_frame, text="🔊 Music: ON", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), bd=1)
+        self.btn_audio = tk.Button(header_frame, text="🔊 Audio: ON", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), bd=1)
         self.btn_audio.pack(side="right", padx=(4, 0))
-        self.btn_tech = tk.Button(header_frame, text="🔬 Section B: Tech Deep Dive", command=self.show_tech_details, bg="#9333ea", fg="white", font=("Arial", 9, "bold"), bd=1)
+        self.btn_tech = tk.Button(header_frame, text="🔒 Section B (Clear Sec A First)", command=self.show_tech_details, bg="#334155", fg="#94a3b8", font=("Arial", 9, "bold"), bd=1, state="disabled")
         self.btn_tech.pack(side="right", padx=(4, 0))
 
         # Phase 1: Flush
@@ -168,23 +165,23 @@ class InteractiveKitchen:
         self.btn_flush.grid(row=1, column=0, pady=3, padx=5, sticky="w")
         tk.Label(
             control_frame,
-            text="Executes unprivileged x86 clflush [va] on shared library/KSM pages -> DRAM [V=0].",
+            text="Executes unprivileged x86 clflush [va] on shared libcrypto.so/KSM pages -> DRAM [V=0].",
             bg="#0f172a", fg="#cbd5e1", font=("Consolas", 9)
         ).grid(row=1, column=1, sticky="w")
 
         # Phase 2: Victim Execution
-        self.btn_victim = tk.Button(control_frame, text="2. Trigger Victim (Load VIP Secret)", command=self.trigger_victim, bg="#7c3aed", fg="white", font=("Arial", 10, "bold"), width=28)
+        self.btn_victim = tk.Button(control_frame, text="2. Trigger Victim TLS Sign", command=self.trigger_victim, bg="#7c3aed", fg="white", font=("Arial", 10, "bold"), width=28)
         self.btn_victim.grid(row=2, column=0, pady=3, padx=5, sticky="w")
         tk.Label(
             control_frame,
-            text="Victim accesses 6 shared addresses into L1 SRAM (hidden until probed!).",
+            text="Victim server accesses 6 OpenSSL T-table addresses into L1 SRAM (hidden until probed!).",
             bg="#0f172a", fg="#cbd5e1", font=("Consolas", 9)
         ).grid(row=2, column=1, sticky="w")
 
         # Phase 3: Probe/Reload
         probe_frame = tk.Frame(control_frame, bg="#0f172a")
         probe_frame.grid(row=3, column=0, pady=3, padx=5, sticky="w")
-        tk.Label(probe_frame, text="3. Probe Address (0-19):", bg="#0f172a", fg="white", font=("Consolas", 10)).pack(side="left")
+        tk.Label(probe_frame, text="3. Probe T-Table (0-19):", bg="#0f172a", fg="white", font=("Consolas", 10)).pack(side="left")
 
         self.probe_spinbox = tk.Spinbox(probe_frame, from_=0, to=19, width=4, font=("Consolas", 11, "bold"))
         self.probe_spinbox.pack(side="left", padx=6)
@@ -200,7 +197,7 @@ class InteractiveKitchen:
         # Phase 4: Submit Attack
         submit_frame = tk.Frame(main_pane, bg="#070b14")
         submit_frame.pack(fill="x", padx=(10, 16), pady=(2, 10))
-        tk.Label(submit_frame, text="6 Recovered VIP Addresses (0-19):", bg="#070b14", fg="white", font=("Consolas", 10, "bold")).pack(side="left")
+        tk.Label(submit_frame, text="6 Recovered T-Table Indices (0-19):", bg="#070b14", fg="white", font=("Consolas", 10, "bold")).pack(side="left")
         self.guess_entry = tk.Entry(submit_frame, width=22, font=("Consolas", 11, "bold"))
         self.guess_entry.pack(side="left", padx=8)
         self.btn_submit = tk.Button(submit_frame, text="SUBMIT ATTACK & ENTER SECTION B", command=self.verify_attack, bg="#22c55e", fg="#070b14", font=("Arial", 10, "bold"), padx=12)
@@ -696,13 +693,14 @@ class InteractiveKitchen:
 
         secret = sorted(self.secret_ingredients)
         if user_guess == secret:
-            self.status_label.config(text="SECTION A CLEARED! Complete the Section B Hardware Checkpoint to unlock Part 2.", fg="#22c55e")
+            self.btn_tech.config(state="normal", text="🔬 Section B: Tech Deep Dive", bg="#9333ea", fg="white")
+            self.status_label.config(text="SECTION A CLEARED! Section B is now UNLOCKED — complete the Hardware Exam to unlock Part 2.", fg="#22c55e")
             self.show_section_b_checkpoint(secret)
         else:
-            self.status_label.config(text="ACCESS DENIED! Incorrect memory footprint.", fg="#ef4444")
+            self.status_label.config(text="ACCESS DENIED! Incorrect T-table footprint.", fg="#ef4444")
             messagebox.showerror(
                 "Failed",
-                "Access Denied.\nThe timing footprint does not match the VIP's 6 secret addresses.\nRemember to FLUSH (clflush) first, TRIGGER VICTIM, and record all first-probe latencies < 80 cycles!"
+                "Access Denied.\nThe timing footprint does not match the victim's 6 accessed OpenSSL T-table indices.\nRemember to FLUSH (clflush) first, TRIGGER VICTIM TLS SIGN, and record all first-probe latencies < 80 cycles!"
             )
 
     def show_section_b_checkpoint(self, secret):
@@ -723,7 +721,7 @@ class InteractiveKitchen:
         content.pack(fill="both", expand=True)
 
         # Q1: How flushing actually works in practice
-        tk.Label(content, text="Question 1 (How 'Clearing the Counter' / clflush Works in Practice):", bg="#070b14", fg="#38bdf8", font=("Consolas", 10, "bold")).pack(anchor="w", pady=(4, 2))
+        tk.Label(content, text="Question 1 (How Unprivileged Cache Flushing / clflush Works in Practice):", bg="#070b14", fg="#38bdf8", font=("Consolas", 10, "bold")).pack(anchor="w", pady=(4, 2))
         q1_desc = "In a real Linux/Windows system, how can an unprivileged attacker's `clflush` instruction evict a VICTIM process's secret cache line?"
         tk.Label(content, text=q1_desc, bg="#070b14", fg="#e2e8f0", font=("Arial", 10), wraplength=720, justify="left").pack(anchor="w", pady=(0, 6))
 
@@ -837,7 +835,7 @@ class InteractiveKitchen:
 
         tech_doc = (
             "========================================================================\n"
-            " 1. HOW 'CLEARING THE COUNTER' (FLUSH) WORKS ON REAL HARDWARE\n"
+            " 1. HOW CACHE FLUSHING (clflush) WORKS ON REAL HARDWARE\n"
             "========================================================================\n"
             "In real x86 systems, an unprivileged user process executes:\n\n"
             "      clflush [virtual_address]    (or clflushopt)\n\n"

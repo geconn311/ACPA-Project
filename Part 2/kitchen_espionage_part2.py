@@ -64,7 +64,7 @@ halt = Instruction("halt", "x", "x", "x")
 class KitchenPipelineGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("Kitchen Espionage - Part 2 (5-Stage RISC Pipeline & Memory Latency)")
+        self.root.title("Silicon Breach — Part 2: 5-Stage RISC CPU Pipeline & Memory Wall")
         self.root.configure(bg="#070b14")
 
         # Launch maximized
@@ -120,24 +120,24 @@ class KitchenPipelineGUI:
         )
         inst_text_widget.pack(fill="both", expand=True)
         part2_guide = (
-            "🎯 MISSION OBJECTIVE\n"
-            "Predict and observe how a 5-stage RISC CPU pipeline executes instructions and stalls on the Memory Access (ME) stage.\n\n"
+            "🎯 REAL-WORLD SCENARIO\n"
+            "Profile a 5-stage in-order RISC processor executing a kernel telemetry load routine across on-die SRAM caches and off-chip DDR4 DRAM.\n\n"
             "⚙️ 5 PIPELINE STAGES\n"
             "• IF (Fetch): Loads next instruction via PC.\n"
             "• DE (Decode): Reads source registers.\n"
-            "• EX (Execute): ALU math & address gen.\n"
-            "• ME ★ (Memory): KEY BOTTLENECK! Fetches `lw` data from storage:\n"
-            "   - L1 (Prep Counter): 1.0s {1,5,8,12}\n"
-            "   - L2 (Spice Pantry): 3.0s {3,7,10,16}\n"
-            "   - DRAM (Freezer): 5.0s (all others)\n"
-            "• WB (Writeback): Commits result back via top WB -> DE feedback bus.\n\n"
+            "• EX (Execute): ALU math & effective addr.\n"
+            "• ME ★ (Memory Wall): KEY BOTTLENECK! Services `lw` from:\n"
+            "   - L1 Data SRAM: 1.0 cyc {1,5,8,12}\n"
+            "   - L2 Unified SRAM: 3.0 cyc {3,7,10,16}\n"
+            "   - DDR4 DRAM: 5.0 cyc STALL (all others)\n"
+            "• WB (Writeback): Commits result via top WB -> DE bus.\n\n"
             "📋 3 STEPS (NO AUTOPLAY SKIP)\n"
-            "1. Predict Total Delay\n"
-            "   Inspect the Program Queue & Cache Map and lock in your predicted total memory delay to unlock stepping.\n\n"
-            "2. Manual Step & ME Check\n"
+            "1. Predict Total Stall\n"
+            "   Inspect the Program Queue & Cache Map and lock in your predicted total memory stall delay to unlock stepping.\n\n"
+            "2. Manual Step (4x) & ME Check\n"
             "   Step the first 4 cycles manually and identify the storage tier when the first `lw` hits ME.\n\n"
-            "3. Section B Verification\n"
-            "   Count exact L1/L2/DRAM accesses and explain the Memory Wall to unlock Part 3."
+            "3. Unlock Section B\n"
+            "   Complete execution to unlock Section B & Part 3."
         )
         inst_text_widget.insert("1.0", part2_guide)
         inst_text_widget.config(state="disabled")
@@ -272,7 +272,7 @@ class KitchenPipelineGUI:
         self.btn_audio = tk.Button(btn_box, text="🔊 Music", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), padx=8)
         self.btn_audio.pack(side="left", padx=4)
 
-        self.btn_tech = tk.Button(btn_box, text="🔬 Section B", command=self.show_tech_details, bg="#9333ea", fg="white", font=("Arial", 9, "bold"), padx=8)
+        self.btn_tech = tk.Button(btn_box, text="🔒 Section B", command=self.show_tech_details, bg="#334155", fg="#94a3b8", font=("Arial", 9, "bold"), padx=8, state="disabled")
         self.btn_tech.pack(side="left", padx=4)
 
     def _toggle_fullscreen(self, event=None):
@@ -549,9 +549,9 @@ class KitchenPipelineGUI:
         self.canvas.create_line(router_x1, bus_mid_y, router_x2, bus_mid_y, fill=me_bus_col, width=2.5)
 
         tiers = [
-            ("L1 DATA CACHE (Prep Counter)", "1.0s Latency (1 Cycle)", "#22c55e", 1, "Addresses: 1, 5, 8, 12  |  On-Die SRAM"),
-            ("L2 UNIFIED CACHE (Spice Pantry)", "3.0s Latency (3 Cycles)", "#f59e0b", 3, "Addresses: 3, 7, 10, 16  |  Mid-Level Cache"),
-            ("MAIN DRAM MEMORY (Walk-In Freezer)", "5.0s Latency (5 Cycles STALL)", "#ef4444", 5, "All Other Addresses (e.g. 17, 19)  |  Off-Chip DIMM")
+            ("L1 DATA SRAM (On-Die 32KB)", "1.0 Cycle Hit", "#22c55e", 1, "Addresses: 1, 5, 8, 12  |  Fast On-Die SRAM"),
+            ("L2 UNIFIED SRAM (On-Die 512KB)", "3.0 Cycles Hit", "#f59e0b", 3, "Addresses: 3, 7, 10, 16  |  Mid-Level Cache"),
+            ("OFF-CHIP DDR4 DRAM (DIMM Bank)", "5.0 Cycles STALL", "#ef4444", 5, "All Other Addresses (17, 19)  |  Memory Wall")
         ]
 
         active_tier_cx = None
@@ -633,9 +633,9 @@ class KitchenPipelineGUI:
         ).pack(anchor="w")
 
         choice = tk.IntVar(value=0)
-        tk.Radiobutton(dialog, text="L1 Data Cache (Prep Counter) — 1.0s Latency", variable=choice, value=1, bg="#070b14", fg="#22c55e", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
-        tk.Radiobutton(dialog, text="L2 Unified Cache (Spice Pantry) — 3.0s Latency", variable=choice, value=3, bg="#070b14", fg="#f59e0b", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
-        tk.Radiobutton(dialog, text="Main DRAM Memory (Walk-In Freezer) — 5.0s STALL", variable=choice, value=5, bg="#070b14", fg="#ef4444", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
+        tk.Radiobutton(dialog, text="L1 Data SRAM (On-Die) — 1 Cycle Latency", variable=choice, value=1, bg="#070b14", fg="#22c55e", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
+        tk.Radiobutton(dialog, text="L2 Unified SRAM — 3 Cycles Latency", variable=choice, value=3, bg="#070b14", fg="#f59e0b", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
+        tk.Radiobutton(dialog, text="Off-Chip DDR4 DRAM — 5 Cycles STALL", variable=choice, value=5, bg="#070b14", fg="#ef4444", selectcolor="#1e293b", font=("Consolas", 10, "bold")).pack(anchor="w", padx=24, pady=3)
 
         def check_tier():
             if choice.get() == actual_delay:
@@ -1017,6 +1017,7 @@ class KitchenPipelineGUI:
 
     def on_pipeline_completed(self):
         stop_bgm()
+        self.btn_tech.config(state="normal", text="🔬 Section B", bg="#9333ea", fg="white")
         self.show_interactive_challenge()
 
     def launch_part_3(self):

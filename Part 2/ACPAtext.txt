@@ -1,4 +1,4 @@
-# Kitchen Espionage - CPU Pipeline & Multi-Tier Memory Program
+# Silicon Breach - 5-Stage RISC CPU Pipeline & Multi-Tier Memory Program
 lw r1 5
 lw r2 16
 lw r3 17

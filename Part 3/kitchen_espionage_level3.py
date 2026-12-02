@@ -3,6 +3,7 @@ from tkinter import messagebox
 import random
 import os
 import sys
+import subprocess
 import ctypes
 
 def start_bgm(music_path):
@@ -28,7 +29,7 @@ def stop_bgm():
 class RowhammerKitchenGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("Kitchen Espionage - Part 3 (Double-Sided Rowhammer DRAM Attack)")
+        self.root.title("Silicon Breach — Part 3: DDR4 Double-Sided Rowhammer PTE Takeover")
         self.root.configure(bg="#070b14")
 
         # Launch maximized
@@ -146,9 +147,9 @@ class RowhammerKitchenGUI:
 
         tk.Label(header_frame, text="⚡ PART 3 (SECTION A): DOUBLE-SIDED ROWHAMMER ENGINE", bg="#0f172a", fg="#38bdf8", font=("Consolas", 11, "bold")).pack(side="left")
 
-        self.btn_audio = tk.Button(header_frame, text="🔊 Music: ON", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), bd=1)
+        self.btn_audio = tk.Button(header_frame, text="🔊 Audio: ON", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), bd=1)
         self.btn_audio.pack(side="right", padx=(4, 0))
-        self.btn_tech = tk.Button(header_frame, text="🔬 Section B: Tech Deep Dive", command=self.show_tech_details, bg="#9333ea", fg="white", font=("Arial", 9, "bold"), bd=1)
+        self.btn_tech = tk.Button(header_frame, text="🔒 Section B (Clear Sec A First)", command=self.show_tech_details, bg="#334155", fg="#94a3b8", font=("Arial", 9, "bold"), bd=1, state="disabled")
         self.btn_tech.pack(side="right", padx=(4, 0))
 
         # Hammer controls row
@@ -541,7 +542,8 @@ class RowhammerKitchenGUI:
 
         if self.access_list_fallen:
             self.game_over = True
-            self.status_label.config(text="SECTION A CLEARED! Complete the Section B Critical-Thinking Checkpoint to claim Victory!", fg="#22c55e")
+            self.btn_tech.config(state="normal", text="🔬 Section B: Tech Deep Dive", bg="#9333ea", fg="white")
+            self.status_label.config(text="SECTION A CLEARED! Section B is now UNLOCKED — complete it to unlock Part 4 (Spectre v1)!", fg="#22c55e")
             self.btn_hammer.config(state="disabled")
             self.btn_check.config(state="disabled")
             self._redraw_dram_canvas()
@@ -589,7 +591,7 @@ class RowhammerKitchenGUI:
         header = tk.Frame(dialog, bg="#0f172a", pady=12)
         header.pack(fill="x")
         tk.Label(header, text="🔬 SECTION B CHECKPOINT: ROWHAMMER PHYSICS & PTE EXPLOITATION", bg="#0f172a", fg="#facc15", font=("Consolas", 12, "bold")).pack()
-        tk.Label(header, text="Prove your mastery of DRAM disturbance physics and privilege escalation to complete Kitchen Espionage!", bg="#0f172a", fg="#cbd5e1", font=("Arial", 9)).pack()
+        tk.Label(header, text="Prove your mastery of DRAM disturbance physics and PTE privilege escalation to unlock Part 4 (Spectre v1)!", bg="#0f172a", fg="#cbd5e1", font=("Arial", 9)).pack()
 
         content = tk.Frame(dialog, bg="#070b14", padx=22, pady=10)
         content.pack(fill="both", expand=True)
@@ -644,12 +646,26 @@ class RowhammerKitchenGUI:
                 return
 
             dialog.destroy()
-            self.show_grand_victory_popup()
+            messagebox.showinfo(
+                "Part 3 Mastered!",
+                f"🎉 Part 3 (Sections A & B) Cleared!\n\nVictim Row {self.target_row} PTE bit-flip & kernel takeover verified.\n\nAdvancing to Part 4: Spectre v1 Speculative Execution (CVE-2017-5753)!"
+            )
+            self.root.destroy()
+            self.launch_part_4()
 
         btn_row = tk.Frame(dialog, bg="#070b14")
         btn_row.pack(pady=10)
         tk.Button(btn_row, text="📖 Review Section B Tech Notes", command=self.show_tech_details, bg="#9333ea", fg="white", font=("Arial", 9, "bold"), padx=10, pady=5).pack(side="left", padx=6)
-        tk.Button(btn_row, text="🏆 Verify & Complete Mission", command=verify_checkpoint, bg="#22c55e", fg="#070b14", font=("Arial", 10, "bold"), padx=14, pady=5).pack(side="left", padx=6)
+        tk.Button(btn_row, text="✔ Verify & Launch Part 4 (Spectre v1)", command=verify_checkpoint, bg="#22c55e", fg="#070b14", font=("Arial", 10, "bold"), padx=14, pady=5).pack(side="left", padx=6)
+
+    def launch_part_4(self):
+        stop_bgm()
+        part4_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Part 4"))
+        part4_script = os.path.join(part4_dir, "spectre_v1_lab.py")
+        if os.path.exists(part4_script):
+            subprocess.run([sys.executable, part4_script], cwd=part4_dir)
+        else:
+            messagebox.showinfo("Part 3 Complete", "Part 3 complete! Launch Part 4 (spectre_v1_lab.py) to continue.")
 
     def show_instructions(self):
         msg = (
@@ -742,7 +758,7 @@ class RowhammerKitchenGUI:
 
     def show_grand_victory_popup(self):
         popup = tk.Toplevel(self.root)
-        popup.title("🏆 MISSION ACCOMPLISHED - Kitchen Espionage Cleared!")
+        popup.title("🏆 SILICON BREACH — Part 3 Cleared!")
         popup.geometry("660x530")
         popup.configure(bg="#070b14")
         popup.resizable(False, False)
@@ -752,28 +768,22 @@ class RowhammerKitchenGUI:
         header = tk.Frame(popup, bg="#0f172a", pady=15)
         header.pack(fill="x")
 
-        tk.Label(header, text="🎉 CONGRATULATIONS, AGENT! 🎉", bg="#0f172a", fg="#facc15", font=("Consolas", 15, "bold")).pack()
-        tk.Label(header, text="All 3 Levels (Sections A & B) Mastered!", bg="#0f172a", fg="#cbd5e1", font=("Arial", 9)).pack()
+        tk.Label(header, text="🎉 PART 3 MASTERED! 🎉", bg="#0f172a", fg="#facc15", font=("Consolas", 15, "bold")).pack()
+        tk.Label(header, text="Hardware Security Certification Progress", bg="#0f172a", fg="#cbd5e1", font=("Arial", 9)).pack()
 
         body = tk.Frame(popup, bg="#070b14", padx=25, pady=15)
         body.pack(fill="both", expand=True)
 
         summary_text = (
-            "🏆 ALL 3 MISSION LEVELS & SECTION B CHECKPOINTS CLEARED:\n\n"
-            "✔ PART 1: FLUSH+RELOAD CACHE SIDE-CHANNEL ATTACK\n"
-            "   Evicted shared physical frames via clflush, mapped opaque cache hits\n"
-            "   using rdtsc timing (<80 vs >250 cycles), and verified shared-page mechanics.\n\n"
-            "✔ PART 2: 5-STAGE CPU PIPELINING & THE MEMORY WALL\n"
-            "   Predicted execution latency upfront, tracked all 5 animated stages\n"
-            "   (IF, DE, EX, ME, WB), and analyzed multi-tier L1/L2/DRAM stalls.\n\n"
-            "✔ PART 3: DOUBLE-SIDED ROWHAMMER DRAM ATTACK\n"
-            "   Used stride-by-4 search within an 11-action refresh window to bracket\n"
-            f"   Victim Row {self.target_row} (flanks {self.sandwich_a} & {self.sandwich_b}), flipped its PTE bit,\n"
-            "   and mastered Page Table Entry kernel takeover!\n"
+            "🏆 SILICON BREACH LABS CLEARED:\n\n"
+            "✔ PART 1: OPENSSL FLUSH+RELOAD CACHE SIDE-CHANNEL\n"
+            "✔ PART 2: 5-STAGE RISC PIPELINING & THE MEMORY WALL\n"
+            "✔ PART 3: DDR4 DOUBLE-SIDED ROWHAMMER PTE TAKEOVER\n"
+            f"   Bracketed Victim Row {self.target_row} (flanks {self.sandwich_a} & {self.sandwich_b}) within 11 actions!\n"
         )
         tk.Label(body, text=summary_text, bg="#070b14", fg="#ecf0f1", font=("Consolas", 9), justify="left").pack(anchor="w")
 
-        btn_exit = tk.Button(popup, text="Exit Kitchen Espionage", command=lambda: [stop_bgm(), self.root.destroy()], bg="#ef4444", fg="white", font=("Arial", 11, "bold"), pady=6, padx=15)
+        btn_exit = tk.Button(popup, text="Close", command=lambda: [stop_bgm(), self.root.destroy()], bg="#ef4444", fg="white", font=("Arial", 11, "bold"), pady=6, padx=15)
         btn_exit.pack(pady=(0, 15))
 
 if __name__ == "__main__":
