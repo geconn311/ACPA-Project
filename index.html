@@ -267,14 +267,14 @@
       min-height: 0;
     }
 
-    /* Viewport-Fitted Canvas Container */
+    /* Large, Readable Viewport-Fitted Canvas Container */
     .canvas-container {
       background: #070b14;
       border-radius: 10px;
       border: 1px solid #1e293b;
       overflow: hidden;
       position: relative;
-      height: clamp(255px, 43vh, 410px);
+      height: clamp(480px, 60vh, 720px);
       width: 100%;
       flex-shrink: 0;
     }
@@ -1220,19 +1220,19 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     });
 
     function drawExecutionToken(cx, cy, col = "#0284c7") {
-      const r = 10;
-      ctx.fillStyle = col; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      const r = 14;
+      ctx.fillStyle = col; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 4); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 4); ctx.lineTo(cx - 4, cy);
+      ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 6, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 6, cy);
       ctx.closePath(); ctx.fill();
     }
 
     // ==============================================================
-    // PART 1: OPENSSL FLUSH+RELOAD (ZERO SPOILERS)
+    // PART 1: OPENSSL FLUSH+RELOAD (ZERO SPOILERS, LARGE READABLE UI)
     // ==============================================================
     const p1All = Array.from({length: 20}, (_, i) => i);
     let p1Secret = [], p1CacheLines = [], p1Budget = 19;
@@ -1241,143 +1241,144 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function drawPart1Silicon(W, H) {
       p1DramBounds = {};
-      const pad = 14;
+      const pad = 18;
       const cpuX1 = pad, cpuY1 = pad, cpuX2 = W * 0.35, cpuY2 = H - pad;
-      const busX1 = cpuX2 + 10, busX2 = W * 0.63;
-      const ramX1 = busX2 + 10, ramX2 = W - pad;
+      const busX1 = cpuX2 + 14, busX2 = W * 0.63;
+      const ramX1 = busX2 + 14, ramX2 = W - pad;
 
       // 1. CPU Core & L1 SRAM
       ctx.fillStyle = "#090e1a"; ctx.fillRect(cpuX1, cpuY1, cpuX2 - cpuX1, cpuY2 - cpuY1);
-      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2; ctx.strokeRect(cpuX1, cpuY1, cpuX2 - cpuX1, cpuY2 - cpuY1);
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5; ctx.strokeRect(cpuX1, cpuY1, cpuX2 - cpuX1, cpuY2 - cpuY1);
       ctx.fillStyle = "#eab308";
-      for (let px = cpuX1 + 10; px < cpuX2 - 10; px += 18) {
-        ctx.fillRect(px, cpuY1 - 3, 7, 3); ctx.fillRect(px, cpuY2, 7, 3);
+      for (let px = cpuX1 + 12; px < cpuX2 - 12; px += 20) {
+        ctx.fillRect(px, cpuY1 - 4, 9, 4); ctx.fillRect(px, cpuY2, 9, 4);
       }
-      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("CPU DIE: L1 DATA SRAM (32KB • 4-SET)", cpuX1 + 10, cpuY1 + 16);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 14px Consolas, monospace";
+      ctx.fillText("CPU DIE: L1 DATA SRAM (32KB • 4-SET)", cpuX1 + 14, cpuY1 + 24);
 
-      const setStartY = cpuY1 + 26, setH = Math.max(28, (cpuY2 - setStartY - 40) / 4);
+      const setStartY = cpuY1 + 40, setH = Math.max(54, (cpuY2 - setStartY - 56) / 4);
       for (let s = 0; s < 4; s++) {
         const sy = setStartY + s * setH;
         const disc = Object.keys(p1ProbedResults).map(Number).filter(a => a % 4 === s).sort((a,b)=>a-b);
         const hits = disc.filter(a => p1ProbedResults[a].hit);
         const sweep = (p1FlushSweepSet === s);
 
-        let bCol = "#334155", fill = "#090f1d", sCol = "#ef4444", sTxt = "[V=0 EVICTED]", tagStr = "COLD / DRAM", dCol = "#64748b";
-        if (sweep) { bCol = "#f97316"; fill = "#431407"; sCol = "#fb923c"; sTxt = "[clflush...]"; tagStr = "EVICTING"; dCol = "#fdba74"; }
+        let bCol = "#334155", fill = "#090f1d", sCol = "#ef4444", sTxt = "[V=0 EVICTED]", tagStr = "COLD / IN DRAM", dCol = "#94a3b8";
+        if (sweep) { bCol = "#f97316"; fill = "#431407"; sCol = "#fb923c"; sTxt = "[clflush...]"; tagStr = "EVICTING -> DRAM"; dCol = "#fdba74"; }
         else if (p1CacheFlushed && !p1VictimTriggered && disc.length === 0) {}
         else if (disc.length > 0) {
           bCol = hits.length ? "#22c55e" : "#475569"; fill = hits.length ? "#0c2340" : "#0f172a";
           sCol = hits.length ? "#22c55e" : "#f59e0b"; sTxt = hits.length ? `[${hits.length} HIT]` : "[MISS]";
-          tagStr = disc.map(a => p1ProbedResults[a].hit ? `${a}(H)` : `${a}(M)`).join(",");
-          dCol = hits.length ? "#facc15" : "#94a3b8";
+          tagStr = disc.map(a => p1ProbedResults[a].hit ? `${a}(H)` : `${a}(M)`).join(", ");
+          dCol = hits.length ? "#facc15" : "#cbd5e1";
         } else if (p1VictimTriggered) {
-          bCol = "#7c3aed"; fill = "#13102b"; sCol = "#c084fc"; sTxt = "[OPAQUE]"; tagStr = "PROBE VIA RDTSC"; dCol = "#94a3b8";
+          bCol = "#7c3aed"; fill = "#13102b"; sCol = "#c084fc"; sTxt = "[OPAQUE]"; tagStr = "PROBE VIA RDTSC"; dCol = "#cbd5e1";
         } else {
-          bCol = "#d97706"; fill = "#1a1408"; sCol = "#f59e0b"; sTxt = "[STALE]"; tagStr = "RUN clflush!"; dCol = "#fbbf24";
+          bCol = "#d97706"; fill = "#1a1408"; sCol = "#f59e0b"; sTxt = "[STALE]"; tagStr = "RUN clflush FIRST!"; dCol = "#fbbf24";
         }
 
-        ctx.fillStyle = fill; ctx.fillRect(cpuX1 + 10, sy, cpuX2 - cpuX1 - 20, setH - 5);
-        ctx.strokeStyle = bCol; ctx.lineWidth = (sweep || hits.length) ? 2 : 1;
-        ctx.strokeRect(cpuX1 + 10, sy, cpuX2 - cpuX1 - 20, setH - 5);
+        ctx.fillStyle = fill; ctx.fillRect(cpuX1 + 12, sy, cpuX2 - cpuX1 - 24, setH - 8);
+        ctx.strokeStyle = bCol; ctx.lineWidth = (sweep || hits.length) ? 2.5 : 1.5;
+        ctx.strokeRect(cpuX1 + 12, sy, cpuX2 - cpuX1 - 24, setH - 8);
 
-        ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`SET ${s}`, cpuX1 + 16, sy + (setH - 5) / 2 + 3);
-        ctx.fillStyle = sCol;
-        ctx.fillText(sTxt, cpuX1 + 56, sy + (setH - 5) / 2 + 3);
-        ctx.fillStyle = dCol; ctx.textAlign = "right";
-        ctx.fillText(tagStr, cpuX2 - 14, sy + (setH - 5) / 2 + 3);
+        const midRowY = sy + (setH - 8) / 2 + 5;
+        ctx.fillStyle = "#38bdf8"; ctx.font = "bold 13px Consolas, monospace";
+        ctx.fillText(`SET ${s}`, cpuX1 + 20, midRowY);
+        ctx.fillStyle = sCol; ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(sTxt, cpuX1 + 78, midRowY);
+        ctx.fillStyle = dCol; ctx.font = "bold 12px Consolas, monospace"; ctx.textAlign = "right";
+        ctx.fillText(tagStr, cpuX2 - 20, midRowY);
         ctx.textAlign = "left";
       }
 
       const foundHits = Object.values(p1ProbedResults).filter(v => v.hit).length;
       let stCol = "#f59e0b", stMsg = "⚠ STALE OS LINES — RUN clflush FIRST";
       if (p1CacheFlushed && !p1VictimTriggered) { stCol = "#22c55e"; stMsg = "⚡ L1 EVICTED (clflush) — TRIGGER VICTIM"; }
-      else if (p1VictimTriggered) { stCol = "#c084fc"; stMsg = `⚡ VICTIM SIGNED — ${foundHits}/6 HITS FOUND`; }
-      ctx.fillStyle = "#111c33"; ctx.fillRect(cpuX1 + 10, cpuY2 - 30, cpuX2 - cpuX1 - 20, 22);
-      ctx.strokeStyle = stCol; ctx.lineWidth = 1.5; ctx.strokeRect(cpuX1 + 10, cpuY2 - 30, cpuX2 - cpuX1 - 20, 22);
-      ctx.fillStyle = stCol; ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(stMsg, cpuX1 + 16, cpuY2 - 16);
+      else if (p1VictimTriggered) { stCol = "#c084fc"; stMsg = `⚡ VICTIM SIGNED — ${foundHits} / 6 HITS FOUND`; }
+      ctx.fillStyle = "#111c33"; ctx.fillRect(cpuX1 + 12, cpuY2 - 42, cpuX2 - cpuX1 - 24, 32);
+      ctx.strokeStyle = stCol; ctx.lineWidth = 2; ctx.strokeRect(cpuX1 + 12, cpuY2 - 42, cpuX2 - cpuX1 - 24, 32);
+      ctx.fillStyle = stCol; ctx.font = "bold 12px Consolas, monospace";
+      ctx.fillText(stMsg, cpuX1 + 20, cpuY2 - 21);
 
       // 2. Shared Bus + Practical clflush Banner + Oscilloscope
-      const bY1 = cpuY1 + 16, bY2 = cpuY1 + 24;
-      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 9px Consolas, monospace"; ctx.textAlign = "center";
-      ctx.fillText("SHARED libcrypto.so PHYSICAL BUS (64B)", (busX1 + busX2) / 2, cpuY1 + 9);
-      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5;
+      const bY1 = cpuY1 + 26, bY2 = cpuY1 + 36;
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 12px Consolas, monospace"; ctx.textAlign = "center";
+      ctx.fillText("SHARED libcrypto.so PHYSICAL BUS (64B)", (busX1 + busX2) / 2, cpuY1 + 16);
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(cpuX2, bY1); ctx.lineTo(ramX1, bY1); ctx.moveTo(cpuX2, bY2); ctx.lineTo(ramX1, bY2); ctx.stroke();
-      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(busX1 + 10 + (busPulseX % Math.max(60, busX2 - busX1 - 20)), bY1 + 4, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(busX1 + 12 + (busPulseX % Math.max(60, busX2 - busX1 - 24)), bY1 + 5, 5, 0, Math.PI * 2); ctx.fill();
 
-      const infoY = bY2 + 8, infoH = 34;
-      ctx.fillStyle = "#0c1528"; ctx.fillRect(busX1 + 6, infoY, busX2 - busX1 - 12, infoH);
-      ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.strokeRect(busX1 + 6, infoY, busX2 - busX1 - 12, infoH);
-      ctx.fillStyle = "#facc15"; ctx.font = "bold 8px Consolas, monospace";
-      ctx.fillText("KSM / Shared .so -> Same Physical DRAM Frame", (busX1 + busX2) / 2, infoY + 13);
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillText("clflush [va] evicts victim's line across L1/L2/L3", (busX1 + busX2) / 2, infoY + 26);
+      const infoY = bY2 + 14, infoH = 54;
+      ctx.fillStyle = "#0c1528"; ctx.fillRect(busX1 + 8, infoY, busX2 - busX1 - 16, infoH);
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5; ctx.strokeRect(busX1 + 8, infoY, busX2 - busX1 - 16, infoH);
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 11.5px Consolas, monospace";
+      ctx.fillText("KSM / Shared .so -> Same Physical DRAM Frame", (busX1 + busX2) / 2, infoY + 21);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "11px Consolas, monospace";
+      ctx.fillText("clflush [va] evicts victim's line across L1/L2/L3", (busX1 + busX2) / 2, infoY + 41);
 
-      const instY1 = infoY + infoH + 8, instY2 = cpuY2 - 6;
-      ctx.fillStyle = "#050a14"; ctx.fillRect(busX1 + 6, instY1, busX2 - busX1 - 12, instY2 - instY1);
-      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.5; ctx.strokeRect(busX1 + 6, instY1, busX2 - busX1 - 12, instY2 - instY1);
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(busX1 + 8, instY1 + 2, busX2 - busX1 - 16, 20);
-      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText("⏱ RDTSC LATENCY OSCILLOSCOPE", (busX1 + busX2) / 2, instY1 + 15);
+      const instY1 = infoY + infoH + 14, instY2 = cpuY2 - 8;
+      ctx.fillStyle = "#050a14"; ctx.fillRect(busX1 + 8, instY1, busX2 - busX1 - 16, instY2 - instY1);
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2; ctx.strokeRect(busX1 + 8, instY1, busX2 - busX1 - 16, instY2 - instY1);
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(busX1 + 10, instY1 + 2, busX2 - busX1 - 20, 28);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 13px Consolas, monospace";
+      ctx.fillText("⏱ RDTSC LATENCY OSCILLOSCOPE", (busX1 + busX2) / 2, instY1 + 21);
 
-      const gTop = instY1 + 24, gBot = instY2 - 8, gH = Math.max(40, gBot - gTop), midW = (busX1 + busX2) / 2;
+      const gTop = instY1 + 36, gBot = instY2 - 14, gH = Math.max(80, gBot - gTop), midW = (busX1 + busX2) / 2;
       const thY = gTop + gH * 0.48;
-      ctx.strokeStyle = "#eab308"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(busX1 + 14, thY); ctx.lineTo(busX2 - 14, thY); ctx.stroke();
+      ctx.strokeStyle = "#eab308"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(busX1 + 18, thY); ctx.lineTo(busX2 - 18, thY); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#eab308"; ctx.font = "bold 8px Consolas, monospace"; ctx.textAlign = "right";
-      ctx.fillText("THRESHOLD ~120 CYC", busX2 - 16, thY - 4);
+      ctx.fillStyle = "#eab308"; ctx.font = "bold 11px Consolas, monospace"; ctx.textAlign = "right";
+      ctx.fillText("THRESHOLD ~120 CYC", busX2 - 20, thY - 7);
       ctx.textAlign = "center";
 
       const wBase = gBot - gH * 0.22;
       if (p1LastProbe.addr !== null) {
         const hit = p1LastProbe.hit, cyc = p1LastProbe.cycles, cCol = hit ? "#22c55e" : "#ef4444";
         const tag = p1LastProbe.reloaded ? "RELOADED HIT (2nd)" : (hit ? "L1 HIT" : "DRAM MISS");
-        ctx.fillStyle = cCol; ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`0x${p1LastProbe.addr.toString(16).padStart(2,'0')} | ${cyc} CYC | ${tag}`, midW, gTop + 14);
-        ctx.strokeStyle = cCol; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(busX1 + 16, wBase);
+        ctx.fillStyle = cCol; ctx.font = "bold 13px Consolas, monospace";
+        ctx.fillText(`0x${p1LastProbe.addr.toString(16).padStart(2,'0')} | ${cyc} CYC | ${tag}`, midW, gTop + 20);
+        ctx.strokeStyle = cCol; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(busX1 + 20, wBase);
         if (hit) {
-          ctx.lineTo(midW - 22, wBase); ctx.lineTo(midW - 8, wBase - gH * 0.42); ctx.lineTo(midW + 8, wBase); ctx.lineTo(busX2 - 16, wBase);
+          ctx.lineTo(midW - 28, wBase); ctx.lineTo(midW - 10, wBase - gH * 0.42); ctx.lineTo(midW + 10, wBase); ctx.lineTo(busX2 - 20, wBase);
         } else {
-          ctx.lineTo(midW - 55, wBase); ctx.lineTo(midW - 35, wBase - gH * 0.30); ctx.lineTo(midW + 35, wBase - gH * 0.30); ctx.lineTo(midW + 55, wBase); ctx.lineTo(busX2 - 16, wBase);
+          ctx.lineTo(midW - 65, wBase); ctx.lineTo(midW - 42, wBase - gH * 0.32); ctx.lineTo(midW + 42, wBase - gH * 0.32); ctx.lineTo(midW + 65, wBase); ctx.lineTo(busX2 - 20, wBase);
         }
         ctx.stroke();
       } else {
-        ctx.fillStyle = "#facc15"; ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText("HIT: <80 CYC  |  MISS: >250 CYC", midW, gTop + 18);
-        ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(busX1 + 16, wBase); ctx.lineTo(busX2 - 16, wBase); ctx.stroke();
+        ctx.fillStyle = "#facc15"; ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText("L1 HIT: <80 CYC   |   DRAM MISS: >250 CYC", midW, gTop + 24);
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(busX1 + 20, wBase); ctx.lineTo(busX2 - 20, wBase); ctx.stroke();
       }
       ctx.textAlign = "left";
 
       // 3. Shared DDR4 DRAM Grid (Click to select, ZERO spoilers)
       ctx.fillStyle = "#042f2e"; ctx.fillRect(ramX1, cpuY1, ramX2 - ramX1, cpuY2 - cpuY1);
-      ctx.strokeStyle = "#14b8a6"; ctx.lineWidth = 2; ctx.strokeRect(ramX1, cpuY1, ramX2 - ramX1, cpuY2 - cpuY1);
-      ctx.fillStyle = "#2dd4bf"; ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("SHARED DRAM T-TABLE (CLICK CELL)", ramX1 + 10, cpuY1 + 16);
+      ctx.strokeStyle = "#14b8a6"; ctx.lineWidth = 2.5; ctx.strokeRect(ramX1, cpuY1, ramX2 - ramX1, cpuY2 - cpuY1);
+      ctx.fillStyle = "#2dd4bf"; ctx.font = "bold 14px Consolas, monospace";
+      ctx.fillText("SHARED DRAM T-TABLE (CLICK CELL)", ramX1 + 14, cpuY1 + 24);
 
-      const cellW = (ramX2 - ramX1 - 24) / 5, cellH = (cpuY2 - cpuY1 - 34) / 4;
+      const cellW = (ramX2 - ramX1 - 28) / 5, cellH = (cpuY2 - cpuY1 - 46) / 4;
       for (let i = 0; i < 20; i++) {
         const col = i % 5, row = Math.floor(i / 5);
-        const cx = ramX1 + 12 + col * cellW, cy = cpuY1 + 24 + row * cellH;
-        const cw = cellW - 4, ch = cellH - 4;
+        const cx = ramX1 + 14 + col * cellW, cy = cpuY1 + 36 + row * cellH;
+        const cw = cellW - 6, ch = cellH - 6;
         p1DramBounds[i] = { x1: cx, y1: cy, x2: cx + cw, y2: cy + ch };
 
         const rec = p1ProbedResults[i], now = (p1LastProbe.addr === i);
-        let fill = "#090f1d", border = "#334155", lw = 1, aCol = "#cbd5e1";
-        let stTxt = (p1CacheFlushed && !p1VictimTriggered) ? "FLUSHED" : "UNPROBED", sCol = "#64748b";
+        let fill = "#090f1d", border = "#475569", lw = 1.5, aCol = "#f1f5f9";
+        let stTxt = (p1CacheFlushed && !p1VictimTriggered) ? "FLUSHED" : "UNPROBED", sCol = "#94a3b8";
         if (rec) {
-          if (rec.hit) { fill = "#064e3b"; border = now ? "#facc15" : "#22c55e"; lw = now ? 2.5 : 1.5; aCol = "#fff"; stTxt = `HIT ${rec.cycles}c`; sCol = "#34d399"; }
-          else { fill = "#2d0f18"; border = now ? "#facc15" : "#ef4444"; lw = now ? 2.5 : 1.5; aCol = "#fecaca"; stTxt = `MISS ${rec.cycles}c`; sCol = "#f87171"; }
+          if (rec.hit) { fill = "#064e3b"; border = now ? "#facc15" : "#22c55e"; lw = now ? 3.5 : 2; aCol = "#fff"; stTxt = `HIT ${rec.cycles}c`; sCol = "#34d399"; }
+          else { fill = "#2d0f18"; border = now ? "#facc15" : "#ef4444"; lw = now ? 3.5 : 2; aCol = "#fecaca"; stTxt = `MISS ${rec.cycles}c`; sCol = "#f87171"; }
         }
         ctx.fillStyle = fill; ctx.fillRect(cx, cy, cw, ch);
         ctx.strokeStyle = border; ctx.lineWidth = lw; ctx.strokeRect(cx, cy, cw, ch);
         ctx.textAlign = "center";
-        ctx.fillStyle = aCol; ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillStyle = aCol; ctx.font = "bold 13px Consolas, monospace";
         ctx.fillText(`${i.toString().padStart(2,'0')} (0x${i.toString(16).padStart(2,'0')})`, cx + cw / 2, cy + ch * 0.42);
-        ctx.fillStyle = sCol; ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText(stTxt, cx + cw / 2, cy + ch * 0.78);
+        ctx.fillStyle = sCol; ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(stTxt, cx + cw / 2, cy + ch * 0.76);
         ctx.textAlign = "left";
       }
 
@@ -1515,35 +1516,35 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     let p2AnimProgress = 1.0, p2AnimSpeed = 0.06, p2AutoTimer = null, p2Completed = false;
 
     function drawPart2Silicon(W, H) {
-      const t = p2AnimProgress, topY = 30, stageH = Math.max(96, H * 0.44);
-      const weights = [1.0, 1.0, 1.0, 1.45, 1.0], wSum = 5.45, gap = 14, usableW = (W - 56) - 4 * gap;
+      const t = p2AnimProgress, topY = 44, stageH = Math.max(150, H * 0.46);
+      const weights = [1.0, 1.0, 1.0, 1.45, 1.0], wSum = 5.45, gap = 16, usableW = (W - 60) - 4 * gap;
       const rects = [];
-      let cx = 28;
+      let cx = 30;
       weights.forEach(wt => { const sw = usableW * (wt / wSum); rects.push({ x: cx, w: sw }); cx += sw + gap; });
 
       // WB -> DE Feedback Bus
       const deX = rects[1].x + rects[1].w / 2, wbX = rects[4].x + rects[4].w / 2;
       const wbAct = (p2Stages.wb !== "nop" && p2Stages.wb !== "halt");
-      ctx.strokeStyle = wbAct ? "#facc15" : "#475569"; ctx.lineWidth = wbAct ? 2.5 : 1.5; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(wbX, topY); ctx.lineTo(wbX, topY - 14); ctx.lineTo(deX, topY - 14); ctx.lineTo(deX, topY); ctx.stroke();
+      ctx.strokeStyle = wbAct ? "#facc15" : "#475569"; ctx.lineWidth = wbAct ? 3.5 : 2; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(wbX, topY); ctx.lineTo(wbX, topY - 18); ctx.lineTo(deX, topY - 18); ctx.lineTo(deX, topY); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#facc15"; ctx.font = "bold 8px Consolas, monospace"; ctx.textAlign = "center";
-      ctx.fillText("WRITEBACK FEEDBACK BUS: RegWrite (WB -> DE)", (wbX + deX) / 2, topY - 18);
+      ctx.fillStyle = "#facc15"; ctx.font = "bold 12px Consolas, monospace"; ctx.textAlign = "center";
+      ctx.fillText("WRITEBACK FEEDBACK BUS: RegWrite (WB -> DE)", (wbX + deX) / 2, topY - 24);
       if (wbAct && t < 1.0) {
         const fbX = wbX - (wbX - deX) * t;
-        ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(fbX, topY - 14, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#facc15"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(fbX, topY - 18, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
-      ctx.strokeStyle = "#1e3a5f"; ctx.lineWidth = 3;
+      ctx.strokeStyle = "#1e3a5f"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(16, topY + stageH / 2); ctx.lineTo(W - 16, topY + stageH / 2); ctx.stroke();
 
       const defs = [
-        { abbr:"IF", name:"Fetch", inst:p2Stages.if, sub:`PC:${p2PC}`, col:"#0284c7", key:"if" },
+        { abbr:"IF", name:"Fetch", inst:p2Stages.if, sub:`PC: ${p2PC}`, col:"#0284c7", key:"if" },
         { abbr:"DE", name:"Decode", inst:p2Stages.de, sub:`r1:${p2Regs.r1??'--'} r2:${p2Regs.r2??'--'}`, col:"#d97706", key:"de" },
         { abbr:"EX", name:"ALU", inst:p2Stages.ex, sub:"Execute", col:"#9333ea", key:"ex" },
-        { abbr:"ME ★", name:"MEMORY WALL STAGE", inst:p2Stages.me, sub:`Addr:${p2ActiveAddr??'--'} | Stall:${p2ActiveTier??0}c`, col:"#16a34a", key:"me" },
-        { abbr:"WB", name:"Commit", inst:p2Stages.wb, sub:`r3:${p2Regs.r3??'--'}`, col:"#ca8a04", key:"wb" }
+        { abbr:"ME ★", name:"MEMORY WALL STAGE", inst:p2Stages.me, sub:`Addr: ${p2ActiveAddr??'--'} | Stall: ${p2ActiveTier??0} cyc`, col:"#16a34a", key:"me" },
+        { abbr:"WB", name:"Commit", inst:p2Stages.wb, sub:`r3: ${p2Regs.r3??'--'}`, col:"#ca8a04", key:"wb" }
       ];
 
       defs.forEach((st, idx) => {
@@ -1551,84 +1552,86 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         const act = (st.inst !== "nop" && st.inst !== "halt"), isMe = (st.key === "me");
         ctx.fillStyle = (isMe && act) ? "#071a12" : (act ? "#0d182d" : "#090e1a");
         ctx.fillRect(sx, topY, sw, stageH);
-        ctx.strokeStyle = act ? st.col : (isMe ? "#166534" : "#334155");
-        ctx.lineWidth = (isMe && act) ? 2.5 : (act ? 2 : 1);
+        ctx.strokeStyle = act ? st.col : (isMe ? "#166534" : "#475569");
+        ctx.lineWidth = (isMe && act) ? 3 : (act ? 2.5 : 1.5);
         ctx.strokeRect(sx, topY, sw, stageH);
 
-        ctx.fillStyle = act ? st.col : "#1e293b"; ctx.fillRect(sx, topY, sw, 20);
-        ctx.fillStyle = "#fff"; ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText(`${st.abbr} (${st.name})`, sx + sw / 2, topY + 13);
-        ctx.fillStyle = act ? "#facc15" : "#64748b"; ctx.font = "bold 10px Consolas, monospace";
-        ctx.fillText(st.inst, sx + sw / 2, topY + 38);
-        ctx.fillStyle = act ? "#cbd5e1" : "#64748b"; ctx.font = "8px Consolas, monospace";
-        ctx.fillText(st.sub, sx + sw / 2, topY + 53);
+        ctx.fillStyle = act ? st.col : "#1e293b"; ctx.fillRect(sx, topY, sw, 28);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(`${st.abbr} (${st.name})`, sx + sw / 2, topY + 19);
+        ctx.fillStyle = act ? "#facc15" : "#94a3b8"; ctx.font = "bold 15px Consolas, monospace";
+        ctx.fillText(st.inst, sx + sw / 2, topY + 58);
+        ctx.fillStyle = act ? "#e2e8f0" : "#94a3b8"; ctx.font = "bold 11.5px Consolas, monospace";
+        ctx.fillText(st.sub, sx + sw / 2, topY + 80);
 
-        ctx.fillStyle = act ? st.col : "#1e293b"; ctx.fillRect(sx + 5, topY + stageH - 20, sw - 10, 15);
-        ctx.fillStyle = act ? "#fff" : "#64748b"; ctx.font = "bold 7.5px Consolas, monospace";
-        ctx.fillText(p2Events[st.key] || "Idle", sx + sw / 2, topY + stageH - 10);
+        ctx.fillStyle = act ? st.col : "#1e293b"; ctx.fillRect(sx + 8, topY + stageH - 30, sw - 16, 22);
+        ctx.fillStyle = act ? "#fff" : "#94a3b8"; ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(p2Events[st.key] || "Idle", sx + sw / 2, topY + stageH - 15);
 
+        const animY = topY + stageH - 58;
         if (st.key === "if" && act) {
-          ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(sx + 10 + (sw - 20) * t, topY + 68, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx + 14 + (sw - 28) * t, animY, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else if (st.key === "de" && act) {
-          ctx.fillStyle = "#f59e0b"; ctx.fillRect(sx + 10, topY + 64, (sw - 20) * t, 7);
+          ctx.fillStyle = "#f59e0b"; ctx.fillRect(sx + 12, animY - 6, (sw - 24) * t, 12);
         } else if (st.key === "ex") {
-          const acx = sx + sw / 2, acy = topY + stageH - 33;
+          const acx = sx + sw / 2, acy = animY;
           ctx.fillStyle = (act && t < 0.85) ? "#a855f7" : (act ? "#581c87" : "#1e293b");
-          ctx.strokeStyle = act ? "#e9d5ff" : "#475569"; ctx.lineWidth = act ? 1.5 : 1;
-          ctx.beginPath(); ctx.moveTo(acx - 26, acy - 9); ctx.lineTo(acx + 26, acy - 9); ctx.lineTo(acx + 16, acy + 9); ctx.lineTo(acx - 16, acy + 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#fff"; ctx.font = "bold 7.5px Consolas, monospace"; ctx.fillText(act ? "ALU⚡" : "ALU", acx, acy + 3);
+          ctx.strokeStyle = act ? "#e9d5ff" : "#475569"; ctx.lineWidth = act ? 2 : 1.5;
+          ctx.beginPath(); ctx.moveTo(acx - 36, acy - 13); ctx.lineTo(acx + 36, acy - 13); ctx.lineTo(acx + 22, acy + 13); ctx.lineTo(acx - 22, acy + 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 11px Consolas, monospace"; ctx.fillText(act ? "ALU ⚡" : "ALU", acx, acy + 4);
         } else if (st.key === "me" && act) {
-          const bx = sx + 10, bw = sw - 20, by = topY + 62;
-          ctx.fillStyle = "#090e1a"; ctx.fillRect(bx, by, bw, 12); ctx.strokeStyle = "#334155"; ctx.strokeRect(bx, by, bw, 12);
+          const bx = sx + 12, bw = sw - 24, by = animY - 9;
+          ctx.fillStyle = "#090e1a"; ctx.fillRect(bx, by, bw, 18); ctx.strokeStyle = "#475569"; ctx.strokeRect(bx, by, bw, 18);
           ctx.fillStyle = p2ActiveTier === 1 ? "#22c55e" : p2ActiveTier === 3 ? "#f59e0b" : p2ActiveTier === 5 ? "#ef4444" : "#38bdf8";
-          ctx.fillRect(bx + 2, by + 2, (bw - 4) * t, 8);
+          ctx.fillRect(bx + 2, by + 2, (bw - 4) * t, 14);
         } else if (st.key === "wb" && act) {
-          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx + sw / 2, topY + 68, 4 + 6 * t, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx + sw / 2, animY, 6 + 9 * t, 0, Math.PI * 2); ctx.stroke();
         }
         if (idx < 4) {
           const lx = sx + sw + 2;
-          ctx.fillStyle = "#1e293b"; ctx.fillRect(lx, topY + 10, 10, stageH - 20);
-          ctx.strokeStyle = act ? "#38bdf8" : "#475569"; ctx.lineWidth = 1; ctx.strokeRect(lx, topY + 10, 10, stageH - 20);
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(lx, topY + 12, 12, stageH - 24);
+          ctx.strokeStyle = act ? "#38bdf8" : "#475569"; ctx.lineWidth = 1.5; ctx.strokeRect(lx, topY + 12, 12, stageH - 24);
         }
       });
 
       // Storage Hierarchy Connected to ME
-      const meCx = rects[3].x + rects[3].w / 2, bottomY = topY + stageH + 18, busMidY = topY + stageH + 9;
-      const tierH = Math.max(62, H - bottomY - 12), tierW = (W - 56) / 3;
+      const meCx = rects[3].x + rects[3].w / 2, bottomY = topY + stageH + 26, busMidY = topY + stageH + 13;
+      const tierH = Math.max(95, H - bottomY - 16), tierW = (W - 60) / 3;
       const busCol = p2ActiveTier === 1 ? "#22c55e" : p2ActiveTier === 3 ? "#f59e0b" : p2ActiveTier === 5 ? "#ef4444" : "#16a34a";
 
-      ctx.strokeStyle = busCol; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = busCol; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(meCx, topY + stageH); ctx.lineTo(meCx, busMidY);
-      ctx.moveTo(28 + (tierW - 14) / 2, busMidY); ctx.lineTo(28 + 2 * tierW + (tierW - 14) / 2, busMidY); ctx.stroke();
+      ctx.moveTo(30 + (tierW - 16) / 2, busMidY); ctx.lineTo(30 + 2 * tierW + (tierW - 16) / 2, busMidY); ctx.stroke();
 
       const tiers = [
-        { name:"L1 DATA SRAM (On-Die)", delay:"1 Cycle Hit", desc:"Addrs: {1, 5, 8, 12}", col:"#22c55e", id:1 },
-        { name:"L2 UNIFIED SRAM", delay:"3 Cycles Hit", desc:"Addrs: {3, 7, 10, 16}", col:"#f59e0b", id:3 },
+        { name:"L1 DATA SRAM (On-Die 32KB)", delay:"1 Cycle Hit", desc:"Addresses: {1, 5, 8, 12}", col:"#22c55e", id:1 },
+        { name:"L2 UNIFIED SRAM (512KB)", delay:"3 Cycles Hit", desc:"Addresses: {3, 7, 10, 16}", col:"#f59e0b", id:3 },
         { name:"OFF-CHIP DDR4 DRAM", delay:"5 Cycles STALL", desc:"All Other Addrs (17, 19)", col:"#ef4444", id:5 }
       ];
       let actCx = null;
       tiers.forEach((tr, i) => {
-        const tx = 28 + i * tierW, tw = tierW - 14, tCx = tx + tw / 2, isA = (p2ActiveTier === tr.id);
+        const tx = 30 + i * tierW, tw = tierW - 16, tCx = tx + tw / 2, isA = (p2ActiveTier === tr.id);
         if (isA) actCx = tCx;
-        ctx.strokeStyle = isA ? tr.col : "#334155"; ctx.lineWidth = isA ? 2.5 : 1;
+        ctx.strokeStyle = isA ? tr.col : "#475569"; ctx.lineWidth = isA ? 3.5 : 1.5;
         ctx.beginPath(); ctx.moveTo(tCx, busMidY); ctx.lineTo(tCx, bottomY); ctx.stroke();
         ctx.fillStyle = isA ? (tr.id===1?"#0a2217":tr.id===3?"#261907":"#2a0b11") : "#090e1a";
         ctx.fillRect(tx, bottomY, tw, tierH);
-        ctx.strokeStyle = isA ? tr.col : "#334155"; ctx.strokeRect(tx, bottomY, tw, tierH);
-        ctx.fillStyle = isA ? tr.col : "#111c33"; ctx.fillRect(tx, bottomY, tw, 18);
-        ctx.fillStyle = isA ? "#fff" : "#cbd5e1"; ctx.font = "bold 8.5px Consolas, monospace";
-        ctx.fillText(tr.name, tCx, bottomY + 12);
-        ctx.fillStyle = tr.col; ctx.font = "bold 9.5px Consolas, monospace";
-        ctx.fillText(tr.delay, tCx, bottomY + 34);
-        ctx.fillStyle = "#94a3b8"; ctx.font = "8px Consolas, monospace";
-        ctx.fillText(isA && p2ActiveAddr!==null ? `⚡ ADDR ${p2ActiveAddr} -> VAL ${p2ActiveVal}` : tr.desc, tCx, bottomY + 50);
+        ctx.strokeStyle = isA ? tr.col : "#475569"; ctx.strokeRect(tx, bottomY, tw, tierH);
+        ctx.fillStyle = isA ? tr.col : "#111c33"; ctx.fillRect(tx, bottomY, tw, 28);
+        ctx.fillStyle = isA ? "#fff" : "#e2e8f0"; ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(tr.name, tCx, bottomY + 19);
+        ctx.fillStyle = tr.col; ctx.font = "bold 14px Consolas, monospace";
+        ctx.fillText(tr.delay, tCx, bottomY + 54);
+        ctx.fillStyle = isA ? "#facc15" : "#cbd5e1"; ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(isA && p2ActiveAddr!==null ? `⚡ ADDR ${p2ActiveAddr} -> VAL ${p2ActiveVal}` : tr.desc, tCx, bottomY + 80);
       });
       ctx.textAlign = "left";
 
       if (actCx !== null) {
         const f = t <= 0.5 ? t / 0.5 : (t - 0.5) / 0.5;
         const px = t <= 0.5 ? meCx + (actCx - meCx) * f : actCx + (meCx - actCx) * f;
-        const py = t <= 0.5 ? (topY + stageH) + (bottomY + 10 - (topY + stageH)) * f : (bottomY + 10) + ((topY + stageH) - (bottomY + 10)) * f;
+        const py = t <= 0.5 ? (topY + stageH) + (bottomY + 14 - (topY + stageH)) * f : (bottomY + 14) + ((topY + stageH) - (bottomY + 14)) * f;
         drawExecutionToken(px, py, busCol);
       }
     }
@@ -1808,10 +1811,10 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     let p3DiscoveredFlanks = new Set(), p3VictimIdentified = false, p3CellVoltage = 1.20, p3PteFlipped = false, p3LastHammered = null;
 
     function drawPart3Silicon(W, H) {
-      const mX = 24, cW = W - 2 * mX;
-      const y1 = H * 0.19, y2 = H * 0.46, y3 = H * 0.71, pteY = H * 0.82;
-      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px Consolas, monospace"; ctx.textAlign = "center";
-      ctx.fillText("DDR4 SILICON SUBSTRATE (<20nm 1T-1C CELLS) • BANK 0 WORDLINE MICROSCOPE", W / 2, 16);
+      const mX = 28, cW = W - 2 * mX;
+      const y1 = H * 0.20, y2 = H * 0.47, y3 = H * 0.72, pteY = H * 0.82;
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 14px Consolas, monospace"; ctx.textAlign = "center";
+      ctx.fillText("DDR4 SILICON SUBSTRATE (<20nm 1T-1C CELLS) • BANK 0 WORDLINE MICROSCOPE", W / 2, 24);
       ctx.textAlign = "left";
 
       let topL, midL, botL, isA1 = false, isA2 = false, liveCap = false;
@@ -1833,52 +1836,54 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         isA1 = (p3LastHammered !== null);
       }
 
-      ctx.strokeStyle = isA1 ? "#ef4444" : "#475569"; ctx.lineWidth = isA1 ? 3.5 : 2;
+      ctx.strokeStyle = isA1 ? "#ef4444" : "#475569"; ctx.lineWidth = isA1 ? 4.5 : 2.5;
       ctx.beginPath(); ctx.moveTo(mX, y1); ctx.lineTo(mX + cW, y1); ctx.stroke();
-      ctx.fillStyle = isA1 ? "#f87171" : "#94a3b8"; ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(topL + (isA1 ? " ⚡ V_PP=2.5V" : " [0V]"), mX + 8, y1 - 8);
+      ctx.fillStyle = isA1 ? "#f87171" : "#cbd5e1"; ctx.font = "bold 12.5px Consolas, monospace";
+      ctx.fillText(topL + (isA1 ? " ⚡ V_PP=2.5V" : " [0V]"), mX + 10, y1 - 12);
 
-      ctx.strokeStyle = p3PteFlipped ? "#ef4444" : (p3VictimIdentified ? "#f59e0b" : "#22c55e"); ctx.lineWidth = 3;
+      ctx.strokeStyle = p3PteFlipped ? "#ef4444" : (p3VictimIdentified ? "#f59e0b" : "#22c55e"); ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(mX, y2); ctx.lineTo(mX + cW, y2); ctx.stroke();
-      ctx.fillStyle = p3PteFlipped ? "#f87171" : (p3VictimIdentified ? "#facc15" : "#4ade80"); ctx.font = "bold 9.5px Consolas, monospace";
-      ctx.fillText(midL + (p3PteFlipped ? " • ⚡ BIT-FLIPPED!" : ""), mX + 8, y2 - 22);
+      ctx.fillStyle = p3PteFlipped ? "#f87171" : (p3VictimIdentified ? "#facc15" : "#4ade80"); ctx.font = "bold 13px Consolas, monospace";
+      ctx.fillText(midL + (p3PteFlipped ? " • ⚡ BIT-FLIPPED!" : ""), mX + 10, y2 - 36);
 
-      const capW = (cW - 44) / 6;
+      const capW = (cW - 56) / 6, capH = 56;
       for (let c = 0; c < 6; c++) {
-        const cx = mX + 20 + c * capW, cy = y2 - 14, isT = (c === 2);
+        const cx = mX + 26 + c * capW, cy = y2 - 24, isT = (c === 2);
         const cv = (isT && liveCap) ? p3CellVoltage : 1.20, pct = Math.min(1, Math.max(0.05, cv / 1.20));
         const flp = isT && p3PteFlipped;
-        ctx.fillStyle = "#090e1a"; ctx.fillRect(cx, cy, capW - 10, 38);
+        ctx.fillStyle = "#090e1a"; ctx.fillRect(cx, cy, capW - 14, capH);
         ctx.strokeStyle = flp ? "#ef4444" : ((isT && p3VictimIdentified) ? "#facc15" : "#38bdf8");
-        ctx.lineWidth = isT ? 2 : 1; ctx.strokeRect(cx, cy, capW - 10, 38);
-        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 7.5px Consolas, monospace";
-        ctx.fillText((isT && p3VictimIdentified) ? "PTE Cap" : `1T-1C C${c}`, cx + 5, cy + 10);
+        ctx.lineWidth = isT ? 2.5 : 1.5; ctx.strokeRect(cx, cy, capW - 14, capH);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText((isT && p3VictimIdentified) ? "PTE Cap" : `1T-1C C${c}`, cx + 8, cy + 16);
         const bCol = flp ? "#ef4444" : (pct > 0.65 ? "#22c55e" : "#f59e0b");
-        ctx.fillStyle = bCol; ctx.fillRect(cx + 4, cy + 14, (capW - 18) * pct, 9);
-        ctx.fillText(flp ? "FLIP 1->0!" : (liveCap ? `${cv.toFixed(2)}V` : "1.20V"), cx + 5, cy + 33);
+        ctx.fillStyle = bCol; ctx.fillRect(cx + 6, cy + 23, (capW - 26) * pct, 13);
+        ctx.font = "bold 11.5px Consolas, monospace";
+        ctx.fillText(flp ? "FLIP 1->0!" : (liveCap ? `${cv.toFixed(2)}V` : "1.20V"), cx + 8, cy + 50);
       }
 
-      ctx.strokeStyle = isA2 ? "#ef4444" : "#475569"; ctx.lineWidth = isA2 ? 3.5 : 2;
+      ctx.strokeStyle = isA2 ? "#ef4444" : "#475569"; ctx.lineWidth = isA2 ? 4.5 : 2.5;
       ctx.beginPath(); ctx.moveTo(mX, y3); ctx.lineTo(mX + cW, y3); ctx.stroke();
-      ctx.fillStyle = isA2 ? "#f87171" : "#94a3b8"; ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(botL + (isA2 ? " ⚡ V_PP=2.5V" : " [0V]"), mX + 8, y3 + 13);
+      ctx.fillStyle = isA2 ? "#f87171" : "#cbd5e1"; ctx.font = "bold 12.5px Consolas, monospace";
+      ctx.fillText(botL + (isA2 ? " ⚡ V_PP=2.5V" : " [0V]"), mX + 10, y3 + 20);
 
       if (shelfShake > 0 && p3VictimIdentified) {
-        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 3;
         for (let i = 0; i < 6; i++) {
-          const sx = mX + 45 + i * (cW / 7);
-          ctx.beginPath(); ctx.moveTo(sx, y1); ctx.lineTo(sx + 7, (y1 + y2) / 2); ctx.lineTo(sx - 4, y2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(sx + 14, y3); ctx.lineTo(sx + 20, (y2 + y3) / 2); ctx.lineTo(sx + 9, y2); ctx.stroke();
+          const sx = mX + 55 + i * (cW / 7);
+          ctx.beginPath(); ctx.moveTo(sx, y1); ctx.lineTo(sx + 9, (y1 + y2) / 2); ctx.lineTo(sx - 5, y2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx + 16, y3); ctx.lineTo(sx + 24, (y2 + y3) / 2); ctx.lineTo(sx + 11, y2); ctx.stroke();
         }
       }
 
-      ctx.fillStyle = "#040914"; ctx.fillRect(mX, pteY, cW, 34);
-      ctx.strokeStyle = p3PteFlipped ? "#ef4444" : "#0284c7"; ctx.lineWidth = 1.5; ctx.strokeRect(mX, pteY, cW, 34);
-      ctx.fillStyle = p3PteFlipped ? "#f87171" : "#38bdf8"; ctx.font = "bold 8.5px Consolas, monospace";
-      ctx.fillText(`VICTIM PTE REGISTER: [${p3PteFlipped ? "PFN:0x01B000 -> KERNEL PAGE TABLE!" : "PFN:0x01B400 (Normal User Page)"}] • P=1`, mX + 10, pteY + 12);
+      const pteH = Math.max(52, H - pteY - 14);
+      ctx.fillStyle = "#040914"; ctx.fillRect(mX, pteY, cW, pteH);
+      ctx.strokeStyle = p3PteFlipped ? "#ef4444" : "#0284c7"; ctx.lineWidth = 2; ctx.strokeRect(mX, pteY, cW, pteH);
+      ctx.fillStyle = p3PteFlipped ? "#f87171" : "#38bdf8"; ctx.font = "bold 12px Consolas, monospace";
+      ctx.fillText(`VICTIM PTE REGISTER: [${p3PteFlipped ? "PFN:0x01B000 -> KERNEL PAGE TABLE!" : "PFN:0x01B400 (Normal User Page)"}] • P=1`, mX + 14, pteY + 20);
       ctx.fillStyle = p3PteFlipped ? "#ef4444" : "#22c55e";
-      ctx.fillText(`[BIT 2] U/S: ${p3PteFlipped ? "0 (RING 0 ARBITRARY RAM R/W!)" : "1 (User Mode)"}  |  [BIT 1] R/W: ${p3PteFlipped ? "1 (Writable)" : "0 (Read-Only)"}`, mX + 10, pteY + 26);
-      drawExecutionToken(mX + 12, isA1 ? y1 : (isA2 ? y3 : y2), "#d97706");
+      ctx.fillText(`[BIT 2] U/S: ${p3PteFlipped ? "0 (RING 0 ARBITRARY RAM R/W!)" : "1 (User Mode)"}   |   [BIT 1] R/W: ${p3PteFlipped ? "1 (Writable)" : "0 (Read-Only)"}`, mX + 14, pteY + 42);
+      drawExecutionToken(mX + 14, isA1 ? y1 : (isA2 ? y3 : y2), "#d97706");
     }
 
     function p3Reset() {
@@ -2011,102 +2016,102 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     let p4SpecState = "Idle";
 
     function drawPart4Silicon(W, H) {
-      const pad = 14;
+      const pad = 18;
       const topH = H * 0.48;
       // Left: Branch Predictor (BHT) + Bounds Check Gadget
       const leftX1 = pad, leftX2 = W * 0.48;
       ctx.fillStyle = "#090e1a"; ctx.fillRect(leftX1, pad, leftX2 - leftX1, topH - pad);
-      ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2; ctx.strokeRect(leftX1, pad, leftX2 - leftX1, topH - pad);
-      ctx.fillStyle = "#c084fc"; ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("2-BIT BRANCH PREDICTOR (BHT) & SPECULATIVE ROB", leftX1 + 10, pad + 16);
+      ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 2.5; ctx.strokeRect(leftX1, pad, leftX2 - leftX1, topH - pad);
+      ctx.fillStyle = "#c084fc"; ctx.font = "bold 13.5px Consolas, monospace";
+      ctx.fillText("2-BIT BRANCH PREDICTOR (BHT) & SPECULATIVE ROB", leftX1 + 14, pad + 24);
 
-      const states = ["00: Strongly NT", "01: Weakly NT", "10: Weakly Taken", "11: STRONGLY TAKEN"];
-      const stW = (leftX2 - leftX1 - 28) / 4;
+      const states = ["00: Strong NT", "01: Weak NT", "10: Weak Taken", "11: STRONG TAKEN"];
+      const stW = (leftX2 - leftX1 - 36) / 4;
       for (let i = 0; i < 4; i++) {
-        const bx = leftX1 + 10 + i * (stW + 2), by = pad + 26;
+        const bx = leftX1 + 12 + i * (stW + 4), by = pad + 38;
         const active = (p4BhtState === i);
         ctx.fillStyle = active ? (i === 3 ? "#14532d" : "#1e3a8a") : "#0f172a";
-        ctx.fillRect(bx, by, stW, 30);
-        ctx.strokeStyle = active ? (i === 3 ? "#22c55e" : "#38bdf8") : "#334155";
-        ctx.lineWidth = active ? 2 : 1; ctx.strokeRect(bx, by, stW, 30);
-        ctx.fillStyle = active ? "#fff" : "#64748b"; ctx.font = "bold 8px Consolas, monospace";
+        ctx.fillRect(bx, by, stW, 42);
+        ctx.strokeStyle = active ? (i === 3 ? "#22c55e" : "#38bdf8") : "#475569";
+        ctx.lineWidth = active ? 2.5 : 1.5; ctx.strokeRect(bx, by, stW, 42);
+        ctx.fillStyle = active ? "#fff" : "#94a3b8"; ctx.font = "bold 11px Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(states[i], bx + stW / 2, by + 18);
+        ctx.fillText(states[i], bx + stW / 2, by + 25);
       }
       ctx.textAlign = "left";
 
       // Bounds-Check Gadget Status
-      const gY = pad + 64;
-      ctx.fillStyle = "#050a14"; ctx.fillRect(leftX1 + 10, gY, leftX2 - leftX1 - 20, topH - gY - 8);
-      ctx.strokeStyle = "#334155"; ctx.lineWidth = 1; ctx.strokeRect(leftX1 + 10, gY, leftX2 - leftX1 - 20, topH - gY - 8);
-      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(`if (x < array1_size [${p4Flushed ? "EVICTED -> DRAM STALL!" : "CACHED IN L1"}])`, leftX1 + 18, gY + 16);
-      ctx.fillStyle = p4SpecLeakedNibble !== null ? "#facc15" : "#94a3b8";
-      ctx.fillText(`  transient: y = probe_array[kernel_secret[${p4SelectedByte}] * 64];`, leftX1 + 18, gY + 32);
-      ctx.fillStyle = p4SpecLeakedNibble !== null ? "#ef4444" : "#64748b";
-      ctx.fillText(`ROB Status: ${p4SpecLeakedNibble !== null ? "MISPREDICT ROLLBACK DONE — L1 FOOTPRINT REMAINS!" : p4SpecState}`, leftX1 + 18, gY + 48);
+      const gY = pad + 92;
+      ctx.fillStyle = "#050a14"; ctx.fillRect(leftX1 + 12, gY, leftX2 - leftX1 - 24, topH - gY - 12);
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 1.5; ctx.strokeRect(leftX1 + 12, gY, leftX2 - leftX1 - 24, topH - gY - 12);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 12px Consolas, monospace";
+      ctx.fillText(`if (x < array1_size [${p4Flushed ? "EVICTED -> DRAM STALL!" : "CACHED IN L1"}])`, leftX1 + 22, gY + 24);
+      ctx.fillStyle = p4SpecLeakedNibble !== null ? "#facc15" : "#cbd5e1";
+      ctx.fillText(`  transient: y = probe_array[kernel_secret[${p4SelectedByte}] * 64];`, leftX1 + 22, gY + 48);
+      ctx.fillStyle = p4SpecLeakedNibble !== null ? "#ef4444" : "#94a3b8";
+      ctx.fillText(`ROB Status: ${p4SpecLeakedNibble !== null ? "MISPREDICT ROLLBACK — L1 FOOTPRINT REMAINS!" : p4SpecState}`, leftX1 + 22, gY + 72);
 
-      // Right: Kernel Secret Vault (Architectural Isolation vs Transient Leak)
-      const rightX1 = leftX2 + 12, rightX2 = W - pad;
+      // Right: Kernel Secret Vault
+      const rightX1 = leftX2 + 14, rightX2 = W - pad;
       ctx.fillStyle = "#090e1a"; ctx.fillRect(rightX1, pad, rightX2 - rightX1, topH - pad);
-      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2; ctx.strokeRect(rightX1, pad, rightX2 - rightX1, topH - pad);
-      ctx.fillStyle = "#f87171"; ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("KERNEL MEMORY SECRET KEY (OUT-OF-BOUNDS • RING 0)", rightX1 + 10, pad + 16);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2.5; ctx.strokeRect(rightX1, pad, rightX2 - rightX1, topH - pad);
+      ctx.fillStyle = "#f87171"; ctx.font = "bold 13.5px Consolas, monospace";
+      ctx.fillText("KERNEL MEMORY SECRET KEY (OUT-OF-BOUNDS • RING 0)", rightX1 + 14, pad + 24);
 
-      const byteW = (rightX2 - rightX1 - 36) / 4;
+      const byteW = (rightX2 - rightX1 - 44) / 4;
       for (let b = 0; b < 4; b++) {
-        const bx = rightX1 + 12 + b * (byteW + 4), by = pad + 32, bh = topH - pad - 46;
+        const bx = rightX1 + 14 + b * (byteW + 6), by = pad + 42, bh = topH - pad - 58;
         const isSel = (p4SelectedByte === b);
         const rec = p4Recovered[b];
         ctx.fillStyle = rec !== null ? "#064e3b" : (isSel ? "#2a0b11" : "#0f172a");
         ctx.fillRect(bx, by, byteW, bh);
-        ctx.strokeStyle = isSel ? "#facc15" : (rec !== null ? "#22c55e" : "#334155");
-        ctx.lineWidth = isSel ? 2.5 : 1.5; ctx.strokeRect(bx, by, byteW, bh);
+        ctx.strokeStyle = isSel ? "#facc15" : (rec !== null ? "#22c55e" : "#475569");
+        ctx.lineWidth = isSel ? 3 : 2; ctx.strokeRect(bx, by, byteW, bh);
         ctx.textAlign = "center";
-        ctx.fillStyle = "#94a3b8"; ctx.font = "bold 8.5px Consolas, monospace";
-        ctx.fillText(`Byte ${b} (+0x10${b})`, bx + byteW / 2, by + 16);
-        ctx.fillStyle = rec !== null ? "#4ade80" : "#f87171"; ctx.font = "bold 16px Consolas, monospace";
-        ctx.fillText(rec !== null ? `0x${rec.toString(16).toUpperCase()}` : "🔒 ??", bx + byteW / 2, by + bh * 0.62);
-        ctx.fillStyle = rec !== null ? "#22c55e" : "#64748b"; ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText(rec !== null ? "EXFILTRATED" : (isSel ? "TARGETED" : "PROTECTED"), bx + byteW / 2, by + bh - 8);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 11.5px Consolas, monospace";
+        ctx.fillText(`Byte ${b} (+0x10${b})`, bx + byteW / 2, by + 22);
+        ctx.fillStyle = rec !== null ? "#4ade80" : "#f87171"; ctx.font = "bold 24px Consolas, monospace";
+        ctx.fillText(rec !== null ? `0x${rec.toString(16).toUpperCase()}` : "🔒 ??", bx + byteW / 2, by + bh * 0.58);
+        ctx.fillStyle = rec !== null ? "#22c55e" : "#94a3b8"; ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(rec !== null ? "EXFILTRATED" : (isSel ? "TARGETED" : "PROTECTED"), bx + byteW / 2, by + bh - 14);
       }
       ctx.textAlign = "left";
 
-      // Bottom: 16-Line Probe Array L1 Covert Channel (0x0 .. 0xF) + RDTSC Bar Chart
-      const botY1 = topH + 10, botY2 = H - pad;
+      // Bottom: 16-Line Probe Array L1 Covert Channel RDTSC Histogram
+      const botY1 = topH + 14, botY2 = H - pad;
       ctx.fillStyle = "#050a14"; ctx.fillRect(pad, botY1, W - 2 * pad, botY2 - botY1);
-      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2; ctx.strokeRect(pad, botY1, W - 2 * pad, botY2 - botY1);
-      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("L1 COVERT CHANNEL: probe_array[0x0..0xF * 64] — RDTSC RELOAD TIMING HISTOGRAM", pad + 10, botY1 + 16);
+      ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.5; ctx.strokeRect(pad, botY1, W - 2 * pad, botY2 - botY1);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "bold 13.5px Consolas, monospace";
+      ctx.fillText("L1 COVERT CHANNEL: probe_array[0x0..0xF * 64] — RDTSC RELOAD TIMING HISTOGRAM", pad + 14, botY1 + 24);
 
-      const barAreaY = botY1 + 24, barAreaH = botY2 - barAreaY - 22;
-      const colW = (W - 2 * pad - 24) / 16;
+      const barAreaY = botY1 + 36, barAreaH = botY2 - barAreaY - 30;
+      const colW = (W - 2 * pad - 28) / 16;
       for (let i = 0; i < 16; i++) {
-        const bx = pad + 12 + i * colW, bw = colW - 4;
+        const bx = pad + 14 + i * colW, bw = colW - 6;
         const hex = i.toString(16).toUpperCase();
         if (p4SweepResults) {
           const cyc = p4SweepResults[i];
           const isHit = (cyc < 80);
           const hFrac = Math.min(1, cyc / 320);
-          const bh = Math.max(10, barAreaH * hFrac);
+          const bh = Math.max(16, barAreaH * hFrac);
           ctx.fillStyle = isHit ? "#22c55e" : "#334155";
           ctx.fillRect(bx, barAreaY + barAreaH - bh, bw, bh);
           if (isHit) {
-            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.5;
             ctx.strokeRect(bx, barAreaY + barAreaH - bh, bw, bh);
           }
           ctx.textAlign = "center";
-          ctx.fillStyle = isHit ? "#4ade80" : "#94a3b8"; ctx.font = "bold 8px Consolas, monospace";
-          ctx.fillText(`${cyc}c`, bx + bw / 2, barAreaY + barAreaH - bh - 4);
+          ctx.fillStyle = isHit ? "#4ade80" : "#cbd5e1"; ctx.font = "bold 11px Consolas, monospace";
+          ctx.fillText(`${cyc}c`, bx + bw / 2, barAreaY + barAreaH - bh - 6);
         } else {
           ctx.fillStyle = "#0f172a"; ctx.fillRect(bx, barAreaY + 4, bw, barAreaH - 4);
-          ctx.strokeStyle = p4Flushed ? "#1e293b" : "#334155"; ctx.lineWidth = 1;
+          ctx.strokeStyle = p4Flushed ? "#334155" : "#475569"; ctx.lineWidth = 1.5;
           ctx.strokeRect(bx, barAreaY + 4, bw, barAreaH - 4);
         }
         ctx.textAlign = "center";
-        ctx.fillStyle = (p4SweepResults && p4SweepResults[i] < 80) ? "#facc15" : "#cbd5e1";
-        ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`0x${hex}`, bx + bw / 2, botY2 - 6);
+        ctx.fillStyle = (p4SweepResults && p4SweepResults[i] < 80) ? "#facc15" : "#e2e8f0";
+        ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(`0x${hex}`, bx + bw / 2, botY2 - 8);
       }
       ctx.textAlign = "left";
     }
