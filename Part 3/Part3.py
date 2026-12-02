@@ -103,10 +103,10 @@ class RowhammerKitchenGUI:
         self.canvas.pack(fill="both", expand=True, padx=(6, 14), pady=(8, 4))
         self.canvas.bind("<Configure>", self._on_canvas_resize)
 
-        # Audio Setup
+        # Audio Setup (Part 3 Scenario Track: DDR4 High-Voltage Rowhammer)
         script_dir = os.path.dirname(os.path.abspath(__file__))
         self.music_on = True
-        self.music_path = os.path.join(script_dir, "restaurant_music.mp3")
+        self.music_path = os.path.join(script_dir, "part3_rowhammer.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -661,23 +661,23 @@ class RowhammerKitchenGUI:
     def launch_part_4(self):
         stop_bgm()
         part4_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Part 4"))
-        part4_script = os.path.join(part4_dir, "spectre_v1_lab.py")
+        part4_script = os.path.join(part4_dir, "Part4.py")
         if os.path.exists(part4_script):
             subprocess.run([sys.executable, part4_script], cwd=part4_dir)
         else:
-            messagebox.showinfo("Part 3 Complete", "Part 3 complete! Launch Part 4 (spectre_v1_lab.py) to continue.")
+            messagebox.showinfo("Part 3 Complete", "Part 3 complete! Launch Part 4 (Part4.py) to continue.")
 
     def show_instructions(self):
         msg = (
             "🎯 PART 3 MISSION OBJECTIVE:\n"
             "Locate an inaccessible OS-protected ODD DRAM row containing a sensitive Page Table Entry (PTE) and induce a bit-flip before the 11-action refresh window expires!\n\n"
             "⚙️ CRITICAL HARDWARE FACTS:\n"
-            "• You can ONLY activate EVEN Aggressor Rows (2, 4, 6, ... 18). Bits NEVER flip in your own aggressor rows!\n"
+            "• You can ONLY activate EVEN Aggressor Rows (2, 4, 6, ... 20). Bits NEVER flip in your own aggressor rows!\n"
             "• Bits flip in the UNACCESSED ODD VICTIM ROW sandwiched between two flanking aggressors (T-1 and T+1).\n"
             "• Single-sided hammering is too weak to flip bits; you MUST alternate between BOTH flanking rows 4 times!\n\n"
             "🧠 STRIDE-BY-4 SEARCH STRATEGY (REQUIRED FOR 11-ACTION BUDGET):\n"
             "Linear scanning (2, 4, 6, 8, 10...) runs out of actions before the DRAM refresh!\n"
-            "Instead, skip every other even row: hammer 4, 8, 12, 16 until you detect coupling, test the neighbor (X-2 or X+2) to bracket the victim, then alternate 4 times!"
+            "Instead, skip every other even row: hammer 4, 8, 12, 16, 20 until you detect coupling, test the neighbor (X-2 or X+2) to bracket the victim, then alternate 4 times!"
         )
         messagebox.showinfo("Part 3 - Mission Briefing", msg)
 

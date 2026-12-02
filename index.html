@@ -522,10 +522,6 @@
   </style>
 </head>
 <body>
-  <audio id="bgm" loop>
-    <source src="Part%201/restaurant_music.mp3" type="audio/mpeg">
-  </audio>
-
   <header>
     <div class="brand">
       <h1>🛡️ Silicon Breach</h1>
@@ -541,8 +537,8 @@
     </div>
 
     <div class="audio-controls">
-      <button class="audio-btn" id="audioToggleBtn" onclick="toggleAudio()">🔊 Audio: OFF</button>
-      <input type="range" class="audio-vol" id="audioVolume" min="0" max="1" step="0.05" value="0.10" oninput="setVolume(this.value)" title="Volume">
+      <button class="audio-btn" id="audioToggleBtn" onclick="toggleAudio()" title="Toggle scenario-matched procedural soundtrack">🔇 Audio: OFF</button>
+      <input type="range" class="audio-vol" id="audioVolume" min="0" max="1" step="0.05" value="0.25" oninput="setVolume(this.value)" title="Volume">
       <button class="audio-btn" style="background:#334155;" onclick="resetAllProgress()" title="Reset all unlocks">↺ Reset Lab</button>
     </div>
   </header>
@@ -1001,28 +997,149 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
   <script>
     // ==============================================================
-    // AUDIO ENGINE
+    // SCENARIO-MATCHED PROCEDURAL WEB AUDIO ENGINE (PARTS 1–4 + VICTORY)
     // ==============================================================
-    const bgm = document.getElementById('bgm');
     const audioBtn = document.getElementById('audioToggleBtn');
     let isPlaying = false;
-    bgm.volume = 0.10;
+    let audioVol = 0.25;
+    let audioCtx = null, masterGain = null, audioTimer = null, audioStep = 0, audioScenario = 1;
+
+    const SCENARIO_THEMES = {
+      1: {
+        label: "P1: Side-Channel",
+        stepMs: 333, // 90 BPM 8ths — tense cyber-forensics sonar & rdtsc pulse (A minor)
+        bass: [33, 33, 33, 33, 33, 33, 33, 33, 29, 29, 29, 29, 31, 31, 31, 31],
+        arp:  [57, 64, 60, 67, 64, 60, 62, 69, 57, 64, 60, 71, 69, 64, 60, 59],
+        pad:  [45, 52, 60],
+        bassWave: "triangle", arpWave: "sine", tickHz: 1760
+      },
+      2: {
+        label: "P2: Pipeline",
+        stepMs: 250, // 120 BPM — crisp 5-stage synchronous clockwork groove (D Dorian)
+        bass: [38, 38, 45, 45, 43, 43, 41, 43, 38, 38, 45, 45, 43, 41, 40, 43],
+        arp:  [62, 65, 69, 60, 74, 62, 65, 69, 60, 74, 62, 65, 69, 58, 72, 69],
+        pad:  [50, 57, 62],
+        bassWave: "square", arpWave: "triangle", tickHz: 1320
+      },
+      3: {
+        label: "P3: Rowhammer",
+        stepMs: 235, // Industrial alternating high-voltage pulse (E Phrygian)
+        bass: [28, 28, 28, 28, 29, 29, 28, 28, 31, 31, 29, 29, 28, 28, 29, 31],
+        arp:  [52, 53, 52, 53, 55, 53, 52, 53, 57, 53, 55, 53, 52, 53, 52, 55],
+        pad:  [40, 47, 52],
+        bassWave: "sawtooth", arpWave: "square", tickHz: 880
+      },
+      4: {
+        label: "P4: Spectre",
+        stepMs: 260, // Ethereal speculative ghost-in-the-silicon synthwave (C minor)
+        bass: [36, 36, 36, 36, 32, 32, 32, 32, 34, 34, 34, 34, 31, 31, 31, 31],
+        arp:  [60, 63, 67, 72, 70, 67, 63, 62, 60, 63, 67, 74, 72, 67, 65, 63],
+        pad:  [48, 55, 63],
+        bassWave: "triangle", arpWave: "sine", tickHz: 1568
+      },
+      5: {
+        label: "Certified",
+        stepMs: 300, // Uplifting futuristic resolution (C major 9)
+        bass: [36, 36, 40, 40, 43, 43, 41, 43, 36, 36, 40, 40, 43, 45, 43, 40],
+        arp:  [60, 64, 67, 71, 74, 71, 67, 64, 60, 64, 67, 72, 76, 72, 67, 64],
+        pad:  [48, 55, 64],
+        bassWave: "triangle", arpWave: "sine", tickHz: 1046
+      }
+    };
+
+    function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function playTone(freq, type, durSec, peakGain, detuneCents = 0) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (detuneCents) osc.detune.setValueAtTime(detuneCents, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(type === 'sawtooth' || type === 'square' ? 950 : 2600, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peakGain, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + durSec + 0.02);
+    }
+
+    function tickAudioSequencer() {
+      if (!isPlaying || !audioCtx) return;
+      const th = SCENARIO_THEMES[audioScenario] || SCENARIO_THEMES[1];
+      const i = audioStep % 16;
+      // 1. Sub/bass pulse on every 2nd step (or every step in Rowhammer)
+      if (audioScenario === 3 || i % 2 === 0) {
+        playTone(midiToHz(th.bass[i]), th.bassWave, (th.stepMs / 1000) * 1.6, 0.24);
+      }
+      // 2. Scenario arpeggio motif
+      const arpHz = midiToHz(th.arp[i]);
+      playTone(arpHz, th.arpWave, (th.stepMs / 1000) * 1.1, 0.14);
+      // 3. Part 4 speculative ghost echo (delayed octave shimmer)
+      if (audioScenario === 4 && i % 2 === 1) {
+        playTone(arpHz * 2, 'sine', 0.28, 0.045, 6);
+      }
+      // 4. Ambient chord pad swell every 8 steps
+      if (i % 8 === 0) {
+        th.pad.forEach((m, idx) => playTone(midiToHz(m), 'sine', (th.stepMs / 1000) * 7.5, 0.06, idx === 1 ? 4 : 0));
+      }
+      // 5. Subtle hardware clock / oscilloscope tick every 4 steps
+      if (i % 4 === 0) {
+        playTone(th.tickHz, 'sine', 0.045, 0.035);
+      }
+      audioStep++;
+    }
+
+    function restartAudioLoop() {
+      if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
+      if (!isPlaying) return;
+      const th = SCENARIO_THEMES[audioScenario] || SCENARIO_THEMES[1];
+      audioBtn.textContent = `🔊 ${th.label}`;
+      audioBtn.style.background = '#2563eb';
+      tickAudioSequencer();
+      audioTimer = setInterval(tickAudioSequencer, th.stepMs);
+    }
+
+    function setAudioScenario(scen) {
+      audioScenario = scen;
+      if (isPlaying) {
+        audioStep = 0;
+        restartAudioLoop();
+      }
+    }
 
     function toggleAudio() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
       if (isPlaying) {
-        bgm.pause();
         isPlaying = false;
+        if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
         audioBtn.textContent = '🔇 Audio: OFF';
         audioBtn.style.background = '#475569';
       } else {
-        bgm.play().then(() => {
-          isPlaying = true;
-          audioBtn.textContent = '🔊 Audio: ON';
-          audioBtn.style.background = '#2563eb';
-        }).catch(() => {});
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isPlaying = true;
+        audioStep = 0;
+        restartAudioLoop();
       }
     }
-    function setVolume(val) { bgm.volume = parseFloat(val); }
+
+    function setVolume(val) {
+      audioVol = parseFloat(val);
+      if (masterGain && audioCtx) masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
+    }
 
     // ==============================================================
     // STRICT SEQUENTIAL PROGRESSION & LOCK STATE
@@ -1169,6 +1286,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
       switchSection(sec);
       refreshLockUI();
+      setAudioScenario(partNum);
     }
 
     function switchSection(sec) {
@@ -2229,7 +2347,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       setTimeout(openVictoryModal, 500);
     }
 
-    function openVictoryModal() { document.getElementById('victoryModal').style.display = 'flex'; }
+    function openVictoryModal() { document.getElementById('victoryModal').style.display = 'flex'; setAudioScenario(5); }
     function closeVictoryModal() { document.getElementById('victoryModal').style.display = 'none'; }
 
     // ==============================================================

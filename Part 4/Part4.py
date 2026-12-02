@@ -43,10 +43,12 @@ class SpectreV1LabGUI:
         self.canvas_width = 1000
         self.canvas_height = 420
 
-        # Audio setup (reuses shared BGM if present)
-        part1_audio = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Part 1", "restaurant_music.mp3"))
-        self.music_on = False
-        self.music_path = part1_audio
+        # Audio setup (Part 4 Scenario Track: Spectre Speculative Ghost)
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        self.music_on = True
+        self.music_path = os.path.join(script_dir, "part4_spectre.wav")
+        if os.path.exists(self.music_path):
+            start_bgm(self.music_path)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- MAIN TWO-COLUMN LAYOUT: LEFT INSTRUCTIONS SIDEBAR + RIGHT WORKSPACE ---
@@ -123,7 +125,7 @@ class SpectreV1LabGUI:
         header_frame.pack(fill="x", pady=(0, 6))
         tk.Label(header_frame, text="⚡ PART 4 (SECTION A): SPECTRE v1 TRANSIENT EXECUTION ENGINE", bg="#0f172a", fg="#38bdf8", font=("Consolas", 11, "bold")).pack(side="left")
 
-        self.btn_audio = tk.Button(header_frame, text="🔇 Audio: OFF", command=self.toggle_music, bg="#334155", fg="white", font=("Arial", 9, "bold"), bd=1)
+        self.btn_audio = tk.Button(header_frame, text="🔊 Audio: ON", command=self.toggle_music, bg="#1e293b", fg="white", font=("Arial", 9, "bold"), bd=1)
         self.btn_audio.pack(side="right", padx=(4, 0))
         self.btn_tech = tk.Button(header_frame, text="🔒 Section B (Clear Sec A First)", command=self.show_tech_details, bg="#334155", fg="#94a3b8", font=("Arial", 9, "bold"), bd=1, state="disabled")
         self.btn_tech.pack(side="right", padx=(4, 0))

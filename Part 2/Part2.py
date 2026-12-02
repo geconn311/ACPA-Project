@@ -151,10 +151,10 @@ class KitchenPipelineGUI:
         self.canvas.pack(fill="both", expand=True, padx=(6, 14), pady=(8, 4))
         self.canvas.bind("<Configure>", self._on_canvas_resize)
 
-        # Audio Setup
+        # Audio Setup (Part 2 Scenario Track: Synchronous CPU Clockwork)
         script_dir = os.path.dirname(os.path.abspath(__file__))
         self.music_on = True
-        self.music_path = os.path.join(script_dir, "restaurant_music.mp3")
+        self.music_path = os.path.join(script_dir, "part2_pipeline.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -1023,7 +1023,7 @@ class KitchenPipelineGUI:
     def launch_part_3(self):
         stop_bgm()
         part3_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Part 3"))
-        part3_script = os.path.join(part3_dir, "kitchen_espionage_level3.py")
+        part3_script = os.path.join(part3_dir, "Part3.py")
         if os.path.exists(part3_script):
             subprocess.run([sys.executable, part3_script], cwd=part3_dir)
         else:

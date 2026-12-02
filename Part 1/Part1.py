@@ -118,10 +118,10 @@ class InteractiveKitchen:
         self.canvas.bind("<Configure>", self._on_canvas_resize)
         self.canvas.bind("<Button-1>", self._on_canvas_click)
 
-        # Audio Setup
+        # Audio Setup (Part 1 Scenario Track: Side-Channel Forensics Pulse)
         script_dir = os.path.dirname(os.path.abspath(__file__))
         self.music_on = True
-        self.music_path = os.path.join(script_dir, "restaurant_music.mp3")
+        self.music_path = os.path.join(script_dir, "part1_sidechannel.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -778,7 +778,7 @@ class InteractiveKitchen:
     def launch_part_2(self):
         stop_bgm()
         part2_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Part 2"))
-        part2_script = os.path.join(part2_dir, "kitchen_espionage_part2.py")
+        part2_script = os.path.join(part2_dir, "Part2.py")
         if os.path.exists(part2_script):
             subprocess.run([sys.executable, part2_script], cwd=part2_dir)
         else:
@@ -802,7 +802,7 @@ class InteractiveKitchen:
     def show_instructions(self):
         msg = (
             "🎯 MISSION OBJECTIVE:\n"
-            "Extract the 6 secret VIP memory addresses (0–19) using a real Flush+Reload cache side-channel attack!\n\n"
+            "Extract the 6 secret OpenSSL T-table indices (0–19) using a real Flush+Reload cache side-channel attack!\n\n"
             "⚙️ HARDWARE ARCHITECTURE (NO SPOILERS!):\n"
             "• CPU Core & L1 Cache = 32KB On-Die SRAM (Fast hit: <80 CPU cycles)\n"
             "• DDR4 DRAM = Off-Chip Main Memory (Slow miss: >250 CPU cycles)\n"
