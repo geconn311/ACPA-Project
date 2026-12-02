@@ -41,7 +41,7 @@ Every part of Kitchen Espionage is split into two complementary sections:
 - **Web Deployment:** Pure HTML5 Canvas, modern responsive CSS, and native JavaScript single-page application (`index.html`), optimized for GitHub Pages with zero external dependencies.
 - **Desktop GUI:** **Tkinter** (`Canvas`, `PhotoImage`, `messagebox`, `Spinbox`, `Frame`, etc.) using Python 3 standard libraries.
 - **Audio Engine:** Background looping playback of the classic Club Penguin Pizza Parlor music (`restaurant_music.mp3`) at 10% volume, with in-game mute and volume controls. Implemented natively in Python via Windows MCI (`ctypes.windll.winmm`) and in the browser via the HTML5 Audio API.
-- **Visual Assets:** Custom sprites (`chef.png`, `counter.png`, `freezer.png`) integrated into dynamic canvas animations across all pipeline stages.
+- **Visual Models:** Pure procedural vector hardware diagrams (x86_64 L1 SRAM + RDTSC Oscilloscope + DDR4 DIMM, 5-Stage RISC Datapath with animated pipeline stages, and <20nm DRAM 1T-1C Trench Capacitors + 64-bit PTE Register) with zero image dependencies.
 
 ---
 
@@ -50,45 +50,39 @@ Every part of Kitchen Espionage is split into two complementary sections:
 ### 🔪 Part 1: Flush+Reload Cache Side-Channel Attack
 - **Desktop File:** [`Part 1/kitchen_espionage_part1.py`](Part%201/kitchen_espionage_part1.py) | **Web Tab:** Part 1
 - **Concept:** Timing-based microarchitectural side-channel attack (Flush+Reload).
-- **The Hardware Analogy (Section A):**
-  - **Prep Counter** = **L1 Cache (SRAM):** Fast, low-latency access (~0.06s).
-  - **Walk-In Freezer** = **Main Memory (DRAM):** Slow, high-latency access (~1.8s).
-  - **Chef** = **CPU** executing memory fetch instructions.
-  - **VIP Order** = **Victim's Secret Data:** 6 secret ingredients selected from 20 memory addresses (0–19).
-- **Hardware Deep Dive (Section B):**
-  - **How 'Clearing the Counter' Works:** In x86, user processes execute `clflush [address]` to evict the 64-byte line across L1, L2, and shared L3/LLC back to DRAM. On architectures without unprivileged flush, attackers use **Evict+Reload** via memory eviction sets that force lines out via hardware LRU replacement.
-  - **Shared Memory:** Explains how OS page deduplication (KSM) and shared libraries (`libcrypto.so`) map both victim and attacker to the exact same physical DRAM frame.
-  - **Timing Measurement:** Explains `rdtsc` timestamp counters and serialization barriers (`mfence`, `lfence`).
-- **Gameplay:** Flush the counter, trigger the VIP order, probe addresses within an **18-probe budget**, identify the 6 fast cache hits (<0.1s), and submit the recipe.
+- **Interactive Hardware Model (Section A — Zero Spoilers):**
+  - **L1 Data SRAM (32KB, 4-Set):** Fast on-die cache (<80 CPU cycles). Unprobed lines remain opaque (`[MASKED / OPAQUE]`) until discovered via timing.
+  - **DDR4 DRAM (20 Shared Pages, 0–19):** Slow off-chip main memory (>250 CPU cycles). Click any DRAM cell to select it for probing.
+  - **RDTSC Oscilloscope:** Displays real-time latency waveforms against a calibrated ~120-cycle threshold and flags reload side-effects if you re-probe a missed address without flushing.
+- **Mandatory Hardware Deep Dive & Checkpoint (Section B):**
+  - **How 'Clearing the Counter' Works:** Explains unprivileged `clflush [va]` across L1/L2/L3, shared physical DRAM frames (`.so`/`.dll` libraries like OpenSSL and KSM memory deduplication), and **Evict+Reload** LRU eviction sets.
+  - **Mandatory Gate:** After extracting all 6 secret addresses within the **19-probe budget**, students must pass 2 technical questions on shared physical frames and the Reload side-effect to unlock Part 2.
 
 ---
 
 ### ⏱️ Part 2: 5-Stage CPU Pipeline & Cache Latency Simulation
 - **Desktop File:** [`Part 2/kitchen_espionage_part2.py`](Part%202/kitchen_espionage_part2.py) | **Web Tab:** Part 2
 - **Concept:** Classical RISC 5-stage instruction pipelining and the Von Neumann Memory Wall.
-- **The Hardware Analogy (Section A):**
-  - **Prep Counter** = **L1 Cache:** 1.0s latency (addresses 5, 11, 14).
-  - **Kitchen Pantry** = **L2 Cache:** 3.0s latency (addresses 2, 6, 8, 12, 13, 16, 19).
-  - **Walk-In Freezer** = **Main Memory (DRAM):** 5.0s latency (all other addresses).
-  - **Stage Highlights:** Real-time visual box glowing for `IF` (Fetch), `DE` (Decode), `EX` (Execute), `ME` (Memory), and `WB` (Writeback), with the chef walking to the corresponding storage station during memory phases.
-- **Hardware Deep Dive & Anti-Bypass Checkpoint (Section B):**
-  - **No Autoplay Skip:** Students **cannot simply press Auto Run to bypass Part 2**!
-  - **Mandatory Calculation Checkpoint:** To advance to Part 3, students must calculate the cumulative storage latency ($1.0\text{s} + 3.0\text{s} + 5.0\text{s} = 9.0\text{s}$) and identify why the `ME` stage causes pipeline bubbles due to the **Memory Wall** (CPU logic at GHz speeds vs off-chip DRAM taking hundreds of cycles).
+- **Interactive Hardware Model (Section A — No Autoplay Bypass):**
+  - **Memory Hierarchy Map:** L1 Cache = `1.0s` (`{1, 5, 8, 12}`), L2 Cache = `3.0s` (`{3, 7, 10, 16}`), Off-Chip DRAM = `5.0s` (all other addresses).
+  - **Pre-Run Prediction Gate:** Students must inspect the assembly program (`ACPAtext.txt`) and lock in their predicted **Total Memory Delay** before the CPU controls unlock.
+  - **Anti-Autoplay Lock & ME Stage Interrupt:** `Auto Run` remains locked until students manually step 4 cycles and correctly identify the storage tier when the first `lw` hits the emphasized **Memory Access (`ME`)** stage.
+  - **Full 5-Stage Animations:** Animates `IF` fetch packets, `DE` register reads, `EX` pulsing ALU wedge, emphasized `ME` round-trip memory bus transfers + DRAM stall meter, and `WB -> DE` golden feedback packets.
+- **Mandatory Hardware Deep Dive & Checkpoint (Section B):**
+  - To unlock Part 3, students must independently count L1/L2/DRAM accesses (`2 L1 + 1 L2 + 2 DRAM = 15.0s`) and explain why `add` avoids the Memory Wall.
 
 ---
 
 ### 🔨 Part 3: DRAM Double-Sided Rowhammer Disturbance Attack
 - **Desktop File:** [`Part 3/kitchen_espionage_level3.py`](Part%203/kitchen_espionage_level3.py) | **Web Tab:** Part 3
-- **Concept:** Physical DRAM electrical disturbance, bit-flips, and privilege escalation.
-- **The Hardware Analogy (Section A):**
-  - **Freezer Shelves** = **DRAM Bank Rows.**
-  - **Aggressor Rows** = Even rows (2, 4, 6... 18) that the attacker has permission to rapidly activate.
-  - **Victim Row** = The protected odd row (3, 5, 7... 17) holding "The Security Access List".
-  - **Double-Sided Hammering:** Alternating rapid activations of **both** sandwich rows ($T-1$ and $T+1$) induces 25% disturbance bit-flips. Single-sided hammering produces only mild warning vibrations.
-- **Hardware Deep Dive (Section B):**
-  - **Critical Concept: Where do bits flip?** Explains that bits flip in the **unaccessed VICTIM row**, NOT the aggressor row, due to parasitic capacitive coupling leaking charge from microscopic capacitors before the DRAM refresh interval (64ms).
-  - **The Page Table Entry (PTE) Exploit:** Explains how real-world attackers (Google Project Zero) spray memory with page tables and use a single bit-flip in a Physical Page Number (PPN) field to redirect user memory to a page table itself, gaining root/kernel privilege escalation (Ring 0).
-- **Gameplay:** Use a strategic skip search across even rows within a **tightened 20-action budget** to isolate the sandwich pair, double-hammer both rows to dislodge the access list, and verify with the Head Chef!
+- **Concept:** Physical DRAM electrical disturbance, bit-flips, and Page Table Entry (PTE) privilege escalation.
+- **Interactive Hardware Model (Section A — Zero Spoilers & Tight Stride-4 Budget):**
+  - **Aggressor Rows (Even: 2–18):** Attacker-accessible rows — bits **never** flip here.
+  - **Victim Row (Hidden Odd: 7–17):** OS-protected kernel row holding a sensitive PTE — bits **flip here** when capacitor voltage drops below 0.35V.
+  - **Tight 11-Action Refresh Budget (tREFI):** Linear scanning (`2, 4, 6, 8...`) runs out of actions before flipping; students must skip every other even row (**stride-by-4**: `4, 8, 12, 16`) to detect coupling, bracket the victim, and alternate **4 deterministic double-sided hits** (single-sided hammering cannot flip bits).
+- **Mandatory Hardware Deep Dive & Checkpoint (Section B):**
+  - Clearly distinguishes **Aggressor Rows vs. Victim Row** and details Google Project Zero's **Page Table Entry (PTE)** spraying exploit for Ring 0 arbitrary physical RAM read/write.
+  - **Mandatory Gate:** Before Grand Victory, students must deduce the exact flipped odd victim row, confirm where bits flip, and explain PTE privilege escalation.
 
 ---
 

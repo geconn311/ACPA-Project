@@ -3,5 +3,5 @@ lw r1 5
 lw r2 16
 lw r3 17
 add r3 r1 r2
-
-add r3 r1 r2
+lw r1 8
+lw r2 19

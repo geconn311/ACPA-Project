@@ -143,11 +143,78 @@
       max-width: 100%;
       width: 100%;
       margin: 10px auto;
-      padding: 0 24px;
+      padding: 0 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       box-sizing: border-box;
+    }
+
+    /* Two-Column Workspace: Persistent Left Instructions Pane + Right Simulation Area */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .instructions-sidebar {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 12px;
+    }
+
+    .instructions-sidebar-header {
+      background: #1e293b;
+      color: #38bdf8;
+      font-family: Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .instructions-sidebar-body {
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      line-height: 1.48;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .instructions-sidebar-body h4 {
+      margin: 2px 0 2px;
+      color: #facc15;
+      font-family: Consolas, monospace;
+      font-size: 0.84rem;
+    }
+
+    .instructions-sidebar-body ul, .instructions-sidebar-body ol {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sim-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
     }
 
     /* Section A/B Switcher */
@@ -515,8 +582,92 @@
     </div>
 
     <!-- Canvas Visualization (Section A) -->
-    <div id="sectionA-view" style="display: flex; flex-direction: column; gap: 16px;">
+    <div id="sectionA-view" class="workspace-grid">
       
+      <!-- Persistent Left Instructions Sidebar -->
+      <aside class="instructions-sidebar" id="instructionsSidebar">
+        <div class="instructions-sidebar-header" id="sidebarTitle">📋 PART 1 INSTRUCTIONS</div>
+
+        <!-- Part 1 Instructions -->
+        <div class="instructions-sidebar-body" id="inst-p1">
+          <div>
+            <h4>🎯 Mission Objective</h4>
+            Extract the <strong>6 secret VIP addresses (0–19)</strong> using a Flush+Reload cache timing side-channel attack.
+          </div>
+          <div>
+            <h4>⚙️ Hardware Analogy</h4>
+            <ul>
+              <li><strong>Prep Counter = L1 SRAM:</strong> Fast hit (&lt;80 CPU cycles)</li>
+              <li><strong>Walk-In Freezer = DRAM:</strong> Slow miss (&gt;250 cycles)</li>
+              <li>Unprobed cells stay <strong>HIDDEN</strong> until measured via <code>rdtsc</code>!</li>
+            </ul>
+          </div>
+          <div>
+            <h4>📋 4 Attack Steps</h4>
+            <ol>
+              <li><strong>Flush (<code>clflush</code>):</strong> Evicts shared library/KSM lines from L1/L2/L3 to DRAM <code>[V=0]</code>.</li>
+              <li><strong>Trigger Victim:</strong> Victim secretly loads 6 shared lines into L1 SRAM.</li>
+              <li><strong>Probe (19 Budget):</strong> Click any DRAM cell or pick 0–19 &amp; time access. Note: probing a miss reloads it into L1!</li>
+              <li><strong>Submit &amp; Section B:</strong> Enter all 6 hits, then pass Section B to unlock Part 2.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Part 2 Instructions -->
+        <div class="instructions-sidebar-body" id="inst-p2" style="display: none;">
+          <div>
+            <h4>🎯 Mission Objective</h4>
+            Predict and observe how a 5-stage RISC CPU pipeline executes instructions and stalls on the <strong>Memory Access (ME)</strong> stage.
+          </div>
+          <div>
+            <h4>⚙️ 5 Pipeline Stages</h4>
+            <ul>
+              <li><strong>IF:</strong> Fetch next instruction via PC.</li>
+              <li><strong>DE:</strong> Decode opcode &amp; read registers.</li>
+              <li><strong>EX:</strong> ALU math &amp; address calc.</li>
+              <li><strong>ME ★ (Bottleneck):</strong> Loads from L1 (<code>1.0s</code>: 1,5,8,12), L2 (<code>3.0s</code>: 3,7,10,16), or DRAM (<code>5.0s</code>: others).</li>
+              <li><strong>WB:</strong> Commits result via top <code>WB &rarr; DE</code> bus.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>📋 3 Steps (No Autoplay Skip)</h4>
+            <ol>
+              <li><strong>Predict First:</strong> Inspect the program &amp; cache map and lock in your Total Memory Delay.</li>
+              <li><strong>Step 4x &amp; ME Check:</strong> Step manually and identify the storage tier when the first <code>lw</code> enters <code>ME</code>.</li>
+              <li><strong>Section B Gate:</strong> Verify exact L1/L2/DRAM counts &amp; Memory Wall logic to unlock Part 3.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Part 3 Instructions -->
+        <div class="instructions-sidebar-body" id="inst-p3" style="display: none;">
+          <div>
+            <h4>🎯 Mission Objective</h4>
+            Locate an OS-protected <strong>ODD DRAM row</strong> holding a Page Table Entry (PTE) and flip its bit before the <strong>11-action DRAM refresh (tREFI)</strong> expires!
+          </div>
+          <div>
+            <h4>⚙️ Critical Hardware Facts</h4>
+            <ul>
+              <li><strong>Aggressor Rows (Even 2–20):</strong> Rows YOU hammer — bits <strong>NEVER</strong> flip here!</li>
+              <li><strong>Victim Row (Odd 7–19):</strong> Protected OS row sandwiched between two even rows — <strong>BITS FLIP HERE!</strong></li>
+              <li><strong>PTE Takeover:</strong> Flipping a PTE bit maps virtual memory onto a Page Table itself (Ring 0 RAM read/write)!</li>
+            </ul>
+          </div>
+          <div>
+            <h4>🧠 Stride-by-4 Strategy</h4>
+            <ol>
+              <li><strong>Skip Every Other Even Row:</strong> Hammer <code>4, 8, 12, 16, 20</code> until coupling is detected.</li>
+              <li><strong>Bracket Victim:</strong> Check neighbor (<code>X-2</code> or <code>X+2</code>).</li>
+              <li><strong>Double-Hammer 4x:</strong> Alternate BOTH flanking rows 4 times (single-sided cannot flip bits!).</li>
+              <li><strong>Verify &amp; Section B:</strong> Inspect PTE flip and pass Section B to win!</li>
+            </ol>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Simulation Column -->
+      <div class="sim-column">
+
       <!-- Interactive Animated Canvas -->
       <div class="canvas-container">
         <canvas id="gameCanvas"></canvas>
@@ -526,41 +677,41 @@
       <div class="hud-bar">
         <div class="hud-stat" id="hudStat1">
           <span class="hud-label" id="hudLabel1">Probe Budget</span>
-          <span class="hud-val" id="hudVal1" style="color: #22c55e;">18 / 18</span>
+          <span class="hud-val" id="hudVal1" style="color: #22c55e;">19 / 19</span>
         </div>
         <div class="hud-stat" id="hudStat2">
           <span class="hud-label" id="hudLabel2">Last Fetch Latency</span>
-          <span class="hud-val" id="hudVal2">-- s</span>
+          <span class="hud-val" id="hudVal2">-- cycles</span>
         </div>
         <div class="hud-feedback" id="hudFeedback">
-          System Ready. Flush cache and trigger VIP order to begin attack.
+          Step 1: Execute clflush to evict stale shared-page lines from L1/L2/L3 to DRAM, then trigger the victim!
         </div>
       </div>
 
       <!-- PART 1 CONTROLS -->
       <div class="panel-card" id="p1-controls">
         <div class="panel-header">
-          <span>FLUSH+RELOAD ATTACK CONTROLS</span>
-          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">20 Memory Addresses (0–19) | 6 Secret VIP Ingredients</span>
+          <span>FLUSH+RELOAD ATTACK CONTROLS (ZERO SPOILERS — PROBE VIA RDTSC)</span>
+          <span id="p1HitsSummary" style="font-size: 0.85rem; font-weight: 700; color: #facc15;">Discovered Fast Hits (&lt;80 cyc): None yet</span>
         </div>
         <div class="control-row">
           <button class="action-btn btn-orange" id="btnP1Flush" onclick="p1Flush()">1. Flush Cache (clflush)</button>
-          <span style="font-size: 0.85rem; color: var(--text-muted);">Evicts all shared lines from L1 to DRAM.</span>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Executes unprivileged x86 <code>clflush</code> on shared library / KSM pages, evicting lines across L1/L2/L3 &rarr; DRAM [V=0].</span>
         </div>
         <div class="control-row">
-          <button class="action-btn btn-purple" id="btnP1Victim" onclick="p1TriggerVictim()">2. Trigger Victim (Prep VIP Order)</button>
-          <span style="font-size: 0.85rem; color: var(--text-muted);">Victim loads 6 secret items into L1 Cache.</span>
+          <button class="action-btn btn-purple" id="btnP1Victim" onclick="p1TriggerVictim()">2. Trigger Victim (Load VIP Secret)</button>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Victim secretly loads 6 shared addresses into L1 SRAM (hidden until probed via <code>rdtsc</code>!).</span>
         </div>
         <div class="control-row">
           <label style="font-size: 0.9rem; font-weight: 600;">3. Probe Address (0–19):</label>
           <input type="number" id="p1ProbeInput" min="0" max="19" value="0" style="width: 60px; padding: 6px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff;">
-          <button class="action-btn btn-blue" id="btnP1Probe" onclick="p1Probe()">Measure Latency</button>
-          <span style="font-size: 0.85rem; color: var(--text-muted);">Timing &lt; 0.1s indicates a Cache Hit!</span>
+          <button class="action-btn btn-blue" id="btnP1Probe" onclick="p1Probe()">Time Access (rdtsc)</button>
+          <span style="font-size: 0.85rem; color: var(--text-muted);">&lt;80 cycles = L1 Hit | &gt;250 cycles = DRAM Miss. Tip: Click any DRAM cell on the canvas to select it!</span>
         </div>
         <div class="control-row" style="border-top: 1px solid var(--card-border); padding-top: 12px;">
-          <label style="font-size: 0.9rem; font-weight: 600;">Submit 6 VIP Ingredients (e.g. 2 5 7 11 14 18):</label>
-          <input type="text" id="p1GuessInput" placeholder="6 numbers..." style="padding: 7px 12px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff; width: 220px;">
-          <button class="action-btn btn-green" onclick="p1Submit()">SUBMIT ATTACK</button>
+          <label style="font-size: 0.9rem; font-weight: 600;">Submit 6 Recovered VIP Addresses (0–19):</label>
+          <input type="text" id="p1GuessInput" placeholder="e.g. 2 5 7 11 14 18" style="padding: 7px 12px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff; width: 220px;">
+          <button class="action-btn btn-green" onclick="p1Submit()">SUBMIT ATTACK &rarr; SECTION B</button>
           <button class="action-btn btn-gray" onclick="p1Reset()">🔄 Reset Round</button>
         </div>
       </div>
@@ -568,11 +719,24 @@
       <!-- PART 2 CONTROLS -->
       <div class="panel-card" id="p2-controls" style="display: none;">
         <div class="panel-header">
-          <span>5-STAGE CPU PIPELINE VISUALIZER</span>
-          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Multi-Tier Latency: L1 (1s) | L2 (3s) | DRAM (5s)</span>
+          <span>5-STAGE CPU PIPELINE VISUALIZER (MEMORY ACCESS EMPHASIZED)</span>
+          <span id="p2CumDelayHud" style="font-size: 0.85rem; font-weight: 700; color: #facc15;">Cumulative Memory Delay: 0.0s | Prediction: [Not Locked]</span>
         </div>
-        <!-- 5 Pipeline Stage Displays -->
-        <div class="pipeline-grid">
+        <!-- Step 1 Pre-Run Prediction Gate -->
+        <div class="control-row" style="background: #13102b; border: 1px solid #6b21a8; padding: 10px 12px; border-radius: 6px; flex-direction: column; align-items: flex-start; gap: 6px;">
+          <div style="font-family: Consolas, monospace; font-size: 0.85rem; color: #38bdf8; font-weight: 700;">
+            📜 PROGRAM: lw r1 5 &nbsp;|&nbsp; lw r2 16 &nbsp;|&nbsp; lw r3 17 &nbsp;|&nbsp; add r3 r1 r2 &nbsp;|&nbsp; lw r1 8 &nbsp;|&nbsp; lw r2 19
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-size: 0.85rem; color: #e2e8f0; font-weight: 600;">
+              🧠 STEP 1 (Predict Before Running): Using L1={1,5,8,12} (1s), L2={3,7,10,16} (3s), DRAM=others (5s), predict Total Memory Delay (s):
+            </span>
+            <input type="number" id="p2PredInput" step="0.5" placeholder="e.g. 15.0" style="width: 90px; padding: 6px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff;">
+            <button class="action-btn btn-purple" id="btnP2LockPred" onclick="p2LockPrediction()">🔒 Lock Prediction &amp; Unlock CPU</button>
+          </div>
+        </div>
+        <!-- 5 Pipeline Stage Displays (ME Emphasized!) -->
+        <div class="pipeline-grid" style="grid-template-columns: 1fr 1fr 1fr 1.5fr 1fr;">
           <div class="pipe-box" id="pipe-if">
             <div class="pipe-title">1. IF (Fetch)</div>
             <div class="pipe-inst" id="inst-if">nop</div>
@@ -585,8 +749,8 @@
             <div class="pipe-title">3. EX (Execute)</div>
             <div class="pipe-inst" id="inst-ex">nop</div>
           </div>
-          <div class="pipe-box" id="pipe-me">
-            <div class="pipe-title">4. ME (Memory)</div>
+          <div class="pipe-box" id="pipe-me" style="border-color: #16a34a;">
+            <div class="pipe-title" style="color: #4ade80;">4. ME ★ (MEMORY BOTTLENECK)</div>
             <div class="pipe-inst" id="inst-me">nop</div>
           </div>
           <div class="pipe-box" id="pipe-wb">
@@ -597,32 +761,32 @@
         <!-- Registers HUD -->
         <div class="control-row" style="background: #0f172a; padding: 10px; border-radius: 6px;">
           <span style="font-weight: 700; color: #facc15;" id="p2RegPC">PC: 0</span>
-          <span style="color: #cbd5e1;" id="p2RegR1">r1: None</span>
-          <span style="color: #cbd5e1;" id="p2RegR2">r2: None</span>
-          <span style="color: #cbd5e1;" id="p2RegR3">r3: None</span>
+          <span style="color: #cbd5e1;" id="p2RegR1">r1: --</span>
+          <span style="color: #cbd5e1;" id="p2RegR2">r2: --</span>
+          <span style="color: #cbd5e1;" id="p2RegR3">r3: --</span>
         </div>
-        <!-- Pipeline Action Buttons -->
+        <!-- Pipeline Action Buttons (Anti-Autoplay Bypass!) -->
         <div class="control-row">
-          <button class="action-btn btn-blue" id="btnP2Step" onclick="p2StepCycle()">▶ Step Cycle</button>
-          <button class="action-btn btn-green" id="btnP2Auto" onclick="p2ToggleAuto()">⏩ Auto Run</button>
+          <button class="action-btn btn-blue" id="btnP2Step" onclick="p2StepCycle()" disabled>▶ Step Cycle</button>
+          <button class="action-btn btn-gray" id="btnP2Auto" onclick="p2ToggleAuto()" disabled>🔒 Auto Run (Step 4x First)</button>
           <button class="action-btn btn-gray" onclick="p2Reset()">🔄 Reset Pipeline</button>
-          <button class="action-btn btn-purple" onclick="openP2Challenge()">🧠 Complete Checkpoint Challenge</button>
+          <button class="action-btn btn-purple" id="btnP2Checkpoint" onclick="openP2Challenge()" disabled>🧠 Complete Section B Checkpoint</button>
         </div>
       </div>
 
       <!-- PART 3 CONTROLS -->
       <div class="panel-card" id="p3-controls" style="display: none;">
         <div class="panel-header">
-          <span>DOUBLE-SIDED ROWHAMMER CONTROLS</span>
-          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Target: Protected Odd Shelf | Flanking Rows: Even (2–18)</span>
+          <span>DOUBLE-SIDED ROWHAMMER CONTROLS (TIGHT 11-ACTION REFRESH BUDGET!)</span>
+          <span id="p3DsCounter" style="font-size: 0.85rem; font-weight: 700; color: #facc15;">Double-Sided Coupling Hits: 0 / 4 | Strategy: Stride by 4 (4, 8, 12, 16, 20)</span>
         </div>
-        <!-- Shelf Map Display -->
+        <!-- Shelf Map Display (Click Even Rows 2-20 to Select) -->
         <div class="shelf-grid" id="p3ShelfMap"></div>
         <div class="control-row" style="margin-top: 8px;">
-          <label style="font-size: 0.9rem; font-weight: 600;">Select Accessible Even Row (2–18):</label>
+          <label style="font-size: 0.9rem; font-weight: 600;">Aggressor Row (Even 2–20 — Bits Flip in Adjacent ODD Victim Row!):</label>
           <select id="p3RowSelect" style="padding: 7px 12px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff;">
             <option value="2">Row 2</option>
-            <option value="4">Row 4</option>
+            <option value="4" selected>Row 4</option>
             <option value="6">Row 6</option>
             <option value="8">Row 8</option>
             <option value="10">Row 10</option>
@@ -630,13 +794,15 @@
             <option value="14">Row 14</option>
             <option value="16">Row 16</option>
             <option value="18">Row 18</option>
+            <option value="20">Row 20</option>
           </select>
-          <button class="action-btn btn-orange" id="btnP3Hammer" onclick="p3HammerRow()">🔨 Hammer Selected Row (-1 Action)</button>
-          <button class="action-btn btn-blue" id="btnP3Verify" onclick="p3VerifyChef()">👨‍🍳 Ask Head Chef to Verify (-3 Penalty if wrong)</button>
+          <button class="action-btn btn-orange" id="btnP3Hammer" onclick="p3HammerRow()">⚡ Activate Wordline (Hammer -1)</button>
+          <button class="action-btn btn-green" id="btnP3Verify" onclick="p3VerifyChef()">🔍 Verify PTE Bit-Flip &rarr; Section B (-3 if early)</button>
           <button class="action-btn btn-gray" onclick="p3Reset()">🔄 Restart Level</button>
         </div>
       </div>
 
+      </div> <!-- /.sim-column -->
     </div>
 
     <!-- Section B: Technical Deep Dive & Critical Thinking Checkpoints -->
@@ -718,15 +884,12 @@ void probe(char *adrs) {
         </p>
 
         <div class="interactive-quiz">
-          <h4>🧠 Mandatory Checkpoint: Program Latency Calculation</h4>
+          <h4>🧠 Practice Check: Program Latency Calculation</h4>
           <p>
-            Consider our execution trace from <code>ACPAtext.txt</code>:<br>
-            • <code>lw r1, 5</code> (Prep Counter: L1 Cache Hit = 1.0s)<br>
-            • <code>lw r2, 16</code> (Kitchen Pantry: L2 Cache Hit = 3.0s)<br>
-            • <code>lw r3, 17</code> (Walk-In Freezer: Main Memory DRAM Miss = 5.0s)<br>
-            • <code>add r3, r1, r2</code> (On-chip ALU operation = negligible latency)
+            Program: <code>lw r1 5</code>, <code>lw r2 16</code>, <code>lw r3 17</code>, <code>add r3 r1 r2</code>, <code>lw r1 8</code>, <code>lw r2 19</code><br>
+            Cache Map: L1={1, 5, 8, 12} (1.0s) | L2={3, 7, 10, 16} (3.0s) | DRAM=others (5.0s).
           </p>
-          <p><strong>Enter Total Memory Latency (in seconds):</strong></p>
+          <p><strong>Calculate Total Memory Latency (in seconds):</strong></p>
           <input type="number" id="p2LatencyInput" step="0.1" style="width: 100px; padding: 6px; font-weight: bold; border-radius: 4px; border: 1px solid var(--card-border); background: #0f172a; color: #fff;">
           <button class="action-btn btn-green" style="width: fit-content; margin-top: 8px;" onclick="checkP2Latency()">Submit Latency Verification</button>
           <div id="p2LatencyResult" style="font-weight: bold; font-size: 0.9rem;"></div>
@@ -802,23 +965,106 @@ void probe(char *adrs) {
     </div>
   </div>
 
+  <!-- Part 1 Mandatory Section B Checkpoint Modal -->
+  <div class="modal-overlay" id="p1CheckpointModal">
+    <div class="modal-box" style="border-color: var(--accent-purple); max-width: 680px;">
+      <div class="modal-title" style="color: #facc15;">🔬 Part 1 — Section B Hardware Checkpoint</div>
+      <p style="font-size: 0.88rem; color: #cbd5e1;">
+        Section A Cleared! Before unlocking Part 2, verify your understanding of how <code>clflush</code> and <code>rdtsc</code> actually work on real silicon:
+      </p>
+      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px;">
+        <strong style="color: #38bdf8;">Q1: How can an unprivileged attacker's <code>clflush</code> evict a VICTIM process's secret cache line?</strong>
+        <label><input type="radio" name="mP1q1" value="A"> A) It wipes the entire physical RAM chip across all users.</label>
+        <label><input type="radio" name="mP1q1" value="B"> B) Both processes map a shared library (OpenSSL/libc) or deduplicated page (KSM) to the SAME physical DRAM frame, so flushing the attacker's virtual address invalidates that shared line for the victim across L1/L2/L3.</label>
+        <label><input type="radio" name="mP1q1" value="C"> C) It requires Ring 0 root privileges to overwrite CPU registers.</label>
+      </div>
+      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px;">
+        <strong style="color: #38bdf8;">Q2: You measure 0x02 = 292 cycles (Miss) and 0x07 = 58 cycles (Hit). If you immediately probe 0x02 a SECOND time without calling <code>clflush</code>, what happens?</strong>
+        <label><input type="radio" name="mP1q2" value="A"> A) Another slow ~290-cycle DRAM miss.</label>
+        <label><input type="radio" name="mP1q2" value="B"> B) A fast ~60-cycle L1 Hit (false positive!), because your first probe reloaded 0x02 from DRAM into cache.</label>
+        <label><input type="radio" name="mP1q2" value="C"> C) The CPU automatically calls <code>clflush</code> after every <code>rdtsc</code>.</label>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="action-btn btn-gray" onclick="document.getElementById('p1CheckpointModal').style.display='none'">Cancel</button>
+        <button class="action-btn btn-green" onclick="submitModalP1Checkpoint()">✔ Verify &amp; Unlock Part 2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 2 Mid-Pipeline ME Tier Interrupt Modal -->
+  <div class="modal-overlay" id="p2MeInterruptModal">
+    <div class="modal-box" style="border-color: #22c55e; max-width: 560px;">
+      <div class="modal-title" style="color: #4ade80;">⚡ ME Stage Interactive Checkpoint</div>
+      <p id="p2MeInterruptPrompt" style="font-size: 0.9rem; color: #e2e8f0;">
+        Instruction <code>lw</code> just entered the ME (Memory Access) stage! Identify which storage tier services this address:
+      </p>
+      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+        <label style="color: #22c55e;"><input type="radio" name="mP2meTier" value="1"> L1 Data Cache (Prep Counter) — 1.0s Latency</label>
+        <label style="color: #f59e0b;"><input type="radio" name="mP2meTier" value="3"> L2 Unified Cache (Spice Pantry) — 3.0s Latency</label>
+        <label style="color: #ef4444;"><input type="radio" name="mP2meTier" value="5"> Main DRAM Memory (Walk-In Freezer) — 5.0s STALL</label>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="action-btn btn-green" onclick="submitP2MeInterrupt()">✔ Verify Storage Tier</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Part 2 Latency Checkpoint Modal -->
   <div class="modal-overlay" id="p2CheckpointModal">
-    <div class="modal-box" style="border-color: var(--accent-blue);">
-      <div class="modal-title" style="color: var(--accent-blue);">🧠 Part 2 Architecture Checkpoint</div>
-      <p style="font-size: 0.9rem; color: #e2e8f0;">
-        To ensure mastery of CPU pipelining and memory latency, you must answer the checkpoint before unlocking Part 3!
+    <div class="modal-box" style="border-color: var(--accent-blue); max-width: 680px;">
+      <div class="modal-title" style="color: var(--accent-blue);">🎓 Part 2 — Section B Mandatory Checkpoint</div>
+      <p style="font-size: 0.88rem; color: #cbd5e1;">
+        Program: <code>lw r1 5</code>, <code>lw r2 16</code>, <code>lw r3 17</code>, <code>add r3 r1 r2</code>, <code>lw r1 8</code>, <code>lw r2 19</code><br>
+        Cache Map: L1={1,5,8,12} (1.0s) | L2={3,7,10,16} (3.0s) | DRAM=others (5.0s).
       </p>
-      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem;">
-        • 1 access to L1 Prep Counter (Addr 5) = 1.0s<br>
-        • 1 access to L2 Kitchen Pantry (Addr 16) = 3.0s<br>
-        • 1 access to DRAM Walk-In Freezer (Addr 17) = 5.0s<br>
-        <strong>What is the Total Memory Latency in seconds?</strong>
+      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 10px;">
+        <strong style="color: #38bdf8;">Q1: Enter the exact number of accesses per storage tier and Total Cumulative Memory Delay:</strong>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+          <label style="color:#22c55e;">L1 Hits: <input type="number" id="modalP2L1" style="width:52px; padding:4px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
+          <label style="color:#f59e0b;">L2 Hits: <input type="number" id="modalP2L2" style="width:52px; padding:4px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
+          <label style="color:#ef4444;">DRAM Misses: <input type="number" id="modalP2DRAM" style="width:52px; padding:4px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
+          <label style="color:#facc15;">Total (s): <input type="number" id="modalP2Latency" step="0.5" style="width:68px; padding:4px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:4px;"></label>
+        </div>
       </div>
-      <input type="number" id="modalP2Latency" placeholder="Enter seconds (e.g. 9.0)" style="padding: 8px; font-weight: bold; border-radius: 4px; background: #1e293b; color: white; border: 1px solid var(--card-border);">
+      <div style="background: #0f172a; padding: 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px;">
+        <strong style="color: #38bdf8;">Q2: Why did <code>add r3 r1 r2</code> incur 0s storage delay while <code>lw r2 19</code> stalled ME for 5.0s?</strong>
+        <label><input type="radio" name="mP2q2" value="A"> A) The ALU uses on-chip registers inside EX, while <code>lw r2 19</code> missed L1 &amp; L2 and had to traverse the off-chip memory bus to DRAM (The Memory Wall).</label>
+        <label><input type="radio" name="mP2q2" value="B"> B) The <code>add</code> instruction skips Fetch (IF) and Writeback (WB).</label>
+        <label><input type="radio" name="mP2q2" value="C"> C) DRAM is faster than L1 SRAM but artificially delayed.</label>
+      </div>
       <div style="display: flex; gap: 10px; justify-content: flex-end;">
         <button class="action-btn btn-gray" onclick="document.getElementById('p2CheckpointModal').style.display='none'">Cancel</button>
-        <button class="action-btn btn-green" onclick="submitModalP2Checkpoint()">Verify & Unlock Part 3</button>
+        <button class="action-btn btn-green" onclick="submitModalP2Checkpoint()">✔ Verify &amp; Unlock Part 3</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Part 3 Mandatory Section B Checkpoint Modal -->
+  <div class="modal-overlay" id="p3CheckpointModal">
+    <div class="modal-box" style="border-color: #ef4444; max-width: 680px;">
+      <div class="modal-title" style="color: #facc15;">🔬 Part 3 — Section B Critical-Thinking Checkpoint</div>
+      <p style="font-size: 0.88rem; color: #cbd5e1;">
+        Victim PTE Bit-Flip Confirmed! Answer 3 hardware questions to complete Kitchen Espionage:
+      </p>
+      <div style="background: #0f172a; padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 10px;">
+        <strong style="color: #38bdf8;">Q1: What exact ODD Victim Row number suffered the bit flip?</strong>
+        <input type="number" id="modalP3VictimRow" placeholder="Odd #" style="width: 75px; padding: 5px; font-weight: bold; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:4px;">
+      </div>
+      <div style="background: #0f172a; padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 5px;">
+        <strong style="color: #38bdf8;">Q2: Where do bits actually flip during Rowhammer?</strong>
+        <label><input type="radio" name="mP3q2" value="A"> A) Inside the Aggressor Rows the attacker repeatedly reads.</label>
+        <label><input type="radio" name="mP3q2" value="B"> B) Inside the unaccessed adjacent VICTIM Row, due to capacitive crosstalk leaking capacitor charge below threshold.</label>
+        <label><input type="radio" name="mP3q2" value="C"> C) Inside the CPU L1 instruction cache.</label>
+      </div>
+      <div style="background: #0f172a; padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 5px;">
+        <strong style="color: #38bdf8;">Q3: How does an attacker turn a DRAM bit-flip into data recovery / root access?</strong>
+        <label><input type="radio" name="mP3q3" value="A"> A) By spraying Page Table Entries (PTEs) so a flipped PPN/permission bit points the attacker's virtual page directly to a Page Table page, granting arbitrary physical RAM read/write (Ring 0).</label>
+        <label><input type="radio" name="mP3q3" value="B"> B) Hammering prints the victim row's bytes straight to the console.</label>
+        <label><input type="radio" name="mP3q3" value="C"> C) The bit-flip disables the motherboard power supply.</label>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button class="action-btn btn-gray" onclick="document.getElementById('p3CheckpointModal').style.display='none'">Cancel</button>
+        <button class="action-btn btn-green" onclick="submitModalP3Checkpoint()">🏆 Verify &amp; Claim Victory</button>
       </div>
     </div>
   </div>
@@ -875,19 +1121,23 @@ void probe(char *adrs) {
     function switchPart(partNum) {
       currentPart = partNum;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(`tab-p${partNum}`).classList.add('active');
+      const tabBtn = document.getElementById(`tab-p${partNum}`);
+      if (tabBtn) tabBtn.classList.add('active');
 
-      // Update control cards
       document.getElementById('p1-controls').style.display = partNum === 1 ? 'flex' : 'none';
       document.getElementById('p2-controls').style.display = partNum === 2 ? 'flex' : 'none';
       document.getElementById('p3-controls').style.display = partNum === 3 ? 'flex' : 'none';
 
-      // Update tech panels
       document.getElementById('p1-tech').style.display = partNum === 1 ? 'flex' : 'none';
       document.getElementById('p2-tech').style.display = partNum === 2 ? 'flex' : 'none';
       document.getElementById('p3-tech').style.display = partNum === 3 ? 'flex' : 'none';
 
-      // Update headers
+      // Switch persistent left instructions sidebar content
+      document.getElementById('inst-p1').style.display = partNum === 1 ? 'flex' : 'none';
+      document.getElementById('inst-p2').style.display = partNum === 2 ? 'flex' : 'none';
+      document.getElementById('inst-p3').style.display = partNum === 3 ? 'flex' : 'none';
+      document.getElementById('sidebarTitle').textContent = `📋 PART ${partNum} INSTRUCTIONS`;
+
       const headers = {
         1: ["Part 1: Flush+Reload Cache Side-Channel Attack", "Hardware Timing Side-Channel Vulnerabilities"],
         2: ["Part 2: 5-Stage CPU Pipeline & Memory Bottleneck", "RISC Pipelining & The Von Neumann Memory Wall"],
@@ -896,39 +1146,36 @@ void probe(char *adrs) {
       document.getElementById('currentPartHeader').textContent = headers[partNum][0];
       document.getElementById('partSubtitle').textContent = headers[partNum][1];
 
-      // Reset HUD labels
       if (partNum === 1) {
         document.getElementById('hudLabel1').textContent = "Probe Budget";
         updateP1Budget();
         document.getElementById('hudLabel2').textContent = "Last Fetch Latency";
-        document.getElementById('hudVal2').textContent = "-- s";
+        document.getElementById('hudVal2').textContent = "-- cycles";
+        document.getElementById('hudVal2').style.color = "#38bdf8";
       } else if (partNum === 2) {
         document.getElementById('hudLabel1').textContent = "Clock Cycle";
         document.getElementById('hudVal1').textContent = `Cycle ${p2Cycle}`;
-        document.getElementById('hudLabel2').textContent = "Memory Tier Delay";
+        document.getElementById('hudVal1').style.color = "#facc15";
+        document.getElementById('hudLabel2').textContent = "Active ME Delay";
         document.getElementById('hudVal2').textContent = "-- s";
+        document.getElementById('hudVal2').style.color = "#38bdf8";
       } else if (partNum === 3) {
-        document.getElementById('hudLabel1').textContent = "Action Budget";
-        document.getElementById('hudVal1').textContent = `${p3Actions} / 20`;
-        document.getElementById('hudLabel2').textContent = "Vibration Detector";
-        document.getElementById('hudVal2').textContent = "Quiet";
+        document.getElementById('hudLabel1').textContent = "Refresh Budget";
+        updateP3Actions();
+        document.getElementById('hudLabel2').textContent = "Victim Capacitor";
+        document.getElementById('hudVal2').textContent = p3DiscoveredFlanks.size > 0 ? `${p3CellVoltage.toFixed(2)}V` : "[UNDISCOVERED]";
+        document.getElementById('hudVal2').style.color = "#38bdf8";
       }
+      setTimeout(resizeCanvas, 20);
     }
 
     function switchSection(sec) {
       currentSection = sec;
       document.getElementById('pill-secA').classList.toggle('active', sec === 'A');
       document.getElementById('pill-secB').classList.toggle('active', sec === 'B');
-      document.getElementById('sectionA-view').style.display = sec === 'A' ? 'flex' : 'none';
+      document.getElementById('sectionA-view').style.display = sec === 'A' ? 'grid' : 'none';
       document.getElementById('sectionB-view').style.display = sec === 'B' ? 'block' : 'none';
-    }
-
-    function toggleFullScreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen();
-      }
+      if (sec === 'A') setTimeout(resizeCanvas, 20);
     }
 
     // --- PROCEDURAL VECTOR HARDWARE VISUALIZATION ENGINE ---
@@ -942,16 +1189,33 @@ void probe(char *adrs) {
     let shelfShake = 0;
     let busPulseX = 0;
     let dpr = window.devicePixelRatio || 1;
-    let p1LastProbe = { addr: null, hit: null, cycles: null };
+    let p1DramBounds = {};
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       dpr = window.devicePixelRatio || 1;
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
     }
     window.addEventListener('resize', resizeCanvas);
     setTimeout(resizeCanvas, 50);
+
+    // Click DRAM cell on canvas in Part 1 to select address
+    canvas.addEventListener('click', function(evt) {
+      if (currentPart !== 1) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = evt.clientX - rect.left;
+      const my = evt.clientY - rect.top;
+      for (const [addrStr, b] of Object.entries(p1DramBounds)) {
+        if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
+          document.getElementById('p1ProbeInput').value = addrStr;
+          const a = parseInt(addrStr, 10);
+          document.getElementById('hudFeedback').textContent = `Selected physical address ${a} (0x${a.toString(16).padStart(2,'0')}) — Click 'Time Access (rdtsc)'!`;
+          break;
+        }
+      }
+    });
 
     function renderCanvas() {
       const W = canvas.width / dpr;
@@ -961,7 +1225,6 @@ void probe(char *adrs) {
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, W, H);
 
-      // 1. Silicon Wafer Background Grid
       ctx.fillStyle = "#070b14";
       ctx.fillRect(0, 0, W, H);
 
@@ -975,7 +1238,6 @@ void probe(char *adrs) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
 
-      // Render Active Part
       if (currentPart === 1) {
         drawPart1Silicon(W, H);
       } else if (currentPart === 2) {
@@ -984,16 +1246,16 @@ void probe(char *adrs) {
         drawPart3Silicon(W, H);
       }
 
-      // Smooth Token Animation
       if (Math.abs(tokenNormX - targetTokenNormX) > 0.005) {
-        tokenNormX += (targetTokenNormX - tokenNormX) * 0.15;
+        tokenNormX += (targetTokenNormX - tokenNormX) * 0.16;
       } else {
         tokenNormX = targetTokenNormX;
       }
 
-      if (tokenHop > 0) tokenHop *= 0.8;
+      if (tokenHop > 0) tokenHop *= 0.82;
       if (shelfShake > 0) shelfShake--;
-      busPulseX = (busPulseX + 4) % (W * 0.35 || 200);
+      if (p2AnimProgress < 1.0) p2AnimProgress = Math.min(1.0, p2AnimProgress + p2AnimSpeed);
+      busPulseX = (busPulseX + 4) % Math.max(120, W * 0.25);
 
       ctx.restore();
       requestAnimationFrame(renderCanvas);
@@ -1001,22 +1263,32 @@ void probe(char *adrs) {
     requestAnimationFrame(renderCanvas);
 
     // ==============================================================
-    // PART 1: SILICON HARDWARE MODEL (L1 SRAM, SYSTEM BUS, DDR4 DIMM)
+    // PART 1: SILICON HARDWARE MODEL (ZERO SPOILERS — OBSERVED ONLY)
     // ==============================================================
+    let p1All = Array.from({length: 20}, (_, i) => i);
+    let p1Secret = [];
+    let p1PrepCounter = [];
+    let p1Budget = 19;
+    let p1LastProbe = { addr: null, hit: null, cycles: null, reloaded: false };
+    let p1ProbedResults = {};
+    let p1CacheFlushed = false;
+    let p1VictimTriggered = false;
+    let p1FlushSweepSet = -1;
+
     function drawPart1Silicon(W, H) {
-      const cpuX1 = 20, cpuY1 = 20;
-      const cpuX2 = W * 0.35, cpuY2 = H - 20;
+      p1DramBounds = {};
+      const cpuX1 = 20, cpuY1 = 18;
+      const cpuX2 = W * 0.35, cpuY2 = H - 18;
       const busX1 = cpuX2 + 12, busX2 = W * 0.63;
       const ramX1 = busX2 + 12, ramX2 = W - 20;
 
-      // 1. CPU Core Die & L1 SRAM
+      // 1. CPU Core Die & L1 SRAM (Observed tags only — never leaks secrets!)
       ctx.fillStyle = "#090e1a";
       ctx.fillRect(cpuX1, cpuY1, cpuX2 - cpuX1, cpuY2 - cpuY1);
       ctx.strokeStyle = "#0284c7";
       ctx.lineWidth = 2;
       ctx.strokeRect(cpuX1, cpuY1, cpuX2 - cpuX1, cpuY2 - cpuY1);
 
-      // Gold LGA Contact Pins
       ctx.fillStyle = "#eab308";
       for (let px = cpuX1 + 10; px < cpuX2 - 10; px += 18) {
         ctx.fillRect(px, cpuY1 - 4, 8, 4);
@@ -1025,67 +1297,82 @@ void probe(char *adrs) {
 
       ctx.fillStyle = "#38bdf8";
       ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillText("CPU CORE DIE: L1 DATA SRAM (32KB)", cpuX1 + 15, cpuY1 + 18);
+      ctx.fillText("CPU CORE DIE: L1 DATA SRAM (32KB • 4-SET)", cpuX1 + 14, cpuY1 + 18);
 
-      // 4 Cache Sets with explicit Address Tags
-      const setStartY = cpuY1 + 38;
-      const setH = Math.max(42, (cpuY2 - setStartY - 65) / 4);
-      const isFlushed = (p1PrepCounter.length === 0);
+      const setStartY = cpuY1 + 34;
+      const setH = Math.max(38, (cpuY2 - setStartY - 52) / 4);
 
       for (let s = 0; s < 4; s++) {
         const sy = setStartY + s * setH;
-        const cachedInSet = p1PrepCounter.filter(x => x % 4 === s).sort((a, b) => a - b);
-        const hasLine = cachedInSet.length > 0;
-        const col = hasLine ? "#22c55e" : "#64748b";
-        const borderCol = hasLine ? "#10b981" : "#1e293b";
-        const fillCol = hasLine ? "#0c2340" : "#090f1d";
+        const discoveredInSet = Object.keys(p1ProbedResults)
+          .map(k => parseInt(k, 10))
+          .filter(a => a % 4 === s)
+          .sort((a, b) => a - b);
+        const hitsInSet = discoveredInSet.filter(a => p1ProbedResults[a].hit);
+        const isSweeping = (p1FlushSweepSet === s);
 
-        ctx.fillStyle = fillCol;
+        let boxBorder = "#334155", boxFill = "#090f1d", statusCol = "#ef4444", statusTxt = "[V=0 EVICTED]", tagsStr = "LINES: [COLD / DRAM]", dataCol = "#64748b";
+        if (isSweeping) {
+          boxBorder = "#f97316"; boxFill = "#431407"; statusCol = "#fb923c"; statusTxt = "[clflush EVICTING]"; tagsStr = "INVALIDATING -> DRAM"; dataCol = "#fdba74";
+        } else if (p1CacheFlushed && !p1VictimTriggered && discoveredInSet.length === 0) {
+          // defaults above
+        } else if (discoveredInSet.length > 0) {
+          boxBorder = hitsInSet.length > 0 ? "#22c55e" : "#475569";
+          boxFill = hitsInSet.length > 0 ? "#0c2340" : "#0f172a";
+          statusCol = hitsInSet.length > 0 ? "#22c55e" : "#f59e0b";
+          statusTxt = hitsInSet.length > 0 ? `[${hitsInSet.length} HIT(S)]` : "[MISS]";
+          tagsStr = "PROBED: " + discoveredInSet.map(a => p1ProbedResults[a].hit ? `${a}(HIT)` : `${a}(LD)`).join(", ");
+          dataCol = hitsInSet.length > 0 ? "#facc15" : "#94a3b8";
+        } else if (p1VictimTriggered) {
+          boxBorder = "#7c3aed"; boxFill = "#13102b"; statusCol = "#c084fc"; statusTxt = "[OPAQUE]"; tagsStr = "PROBE VIA RDTSC"; dataCol = "#94a3b8";
+        } else {
+          boxBorder = "#d97706"; boxFill = "#1a1408"; statusCol = "#f59e0b"; statusTxt = "[STALE]"; tagsStr = "RUN clflush FIRST!"; dataCol = "#fbbf24";
+        }
+
+        ctx.fillStyle = boxFill;
         ctx.fillRect(cpuX1 + 12, sy, cpuX2 - cpuX1 - 24, setH - 6);
-        ctx.strokeStyle = borderCol;
-        ctx.lineWidth = hasLine ? 1.5 : 1;
+        ctx.strokeStyle = boxBorder;
+        ctx.lineWidth = (isSweeping || hitsInSet.length > 0) ? 2 : 1;
         ctx.strokeRect(cpuX1 + 12, sy, cpuX2 - cpuX1 - 24, setH - 6);
 
-        // Set index badge
         ctx.fillStyle = "#111c33";
-        ctx.fillRect(cpuX1 + 16, sy + 4, 90, setH - 14);
+        ctx.fillRect(cpuX1 + 16, sy + 4, 82, setH - 14);
         ctx.fillStyle = "#38bdf8";
         ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`SET ${s} [idx 0b${s.toString(2).padStart(2, '0')}]`, cpuX1 + 20, sy + (setH - 6) / 2 + 3);
+        ctx.fillText(`SET ${s} [0b${s.toString(2).padStart(2,'0')}]`, cpuX1 + 20, sy + (setH - 6) / 2 + 3);
 
-        // Valid bit
-        ctx.fillStyle = col;
-        ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(hasLine ? "[V=1 VALID]" : "[V=0 EMPTY]", cpuX1 + 115, sy + (setH - 6) / 2 + 3);
+        ctx.fillStyle = statusCol;
+        ctx.fillText(statusTxt, cpuX1 + 104, sy + (setH - 6) / 2 + 3);
 
-        // Tags preview
-        const tagsStr = hasLine ? "TAGS: " + cachedInSet.map(x => "0x" + x.toString(16).padStart(2, '0')).join(", ") : "TAGS: [COLD/EMPTY]";
-        ctx.fillStyle = hasLine ? "#facc15" : "#475569";
-        ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillStyle = dataCol;
         ctx.textAlign = "right";
         ctx.fillText(tagsStr, cpuX2 - 18, sy + (setH - 6) / 2 + 3);
         ctx.textAlign = "left";
       }
 
-      // Core State Status Badge
-      const stateCol = isFlushed ? "#ef4444" : "#22c55e";
+      // Core State Badge
+      const foundHits = Object.values(p1ProbedResults).filter(v => v.hit).length;
+      let stateCol = "#f59e0b", stateMsg = "⚠ L1 STATUS: STALE OS LINES — FLUSH FIRST!";
+      if (p1CacheFlushed && !p1VictimTriggered) {
+        stateCol = "#22c55e"; stateMsg = "⚡ L1 STATUS: EVICTED (clflush) — READY FOR VICTIM";
+      } else if (p1VictimTriggered) {
+        stateCol = "#c084fc"; stateMsg = `⚡ L1 STATUS: VICTIM RAN — ${foundHits} / 6 HITS FOUND`;
+      }
       ctx.fillStyle = "#111c33";
-      ctx.fillRect(cpuX1 + 12, cpuY2 - 42, cpuX2 - cpuX1 - 24, 30);
+      ctx.fillRect(cpuX1 + 12, cpuY2 - 38, cpuX2 - cpuX1 - 24, 28);
       ctx.strokeStyle = stateCol;
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(cpuX1 + 12, cpuY2 - 42, cpuX2 - cpuX1 - 24, 30);
+      ctx.strokeRect(cpuX1 + 12, cpuY2 - 38, cpuX2 - cpuX1 - 24, 28);
       ctx.fillStyle = stateCol;
-      ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText(isFlushed ? "⚡ L1 STATUS: ALL LINES EVICTED (clflush)" : `⚡ L1 STATUS: ${p1PrepCounter.length} VIP LINES RESIDENT IN SRAM`, cpuX1 + 18, cpuY2 - 23);
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText(stateMsg, cpuX1 + 18, cpuY2 - 20);
 
-      // 2. High-Speed System Bus & RDTSC Oscilloscope Monitor
-      const busTraceY1 = cpuY1 + 18;
-      const busTraceY2 = cpuY1 + 28;
+      // 2. System Bus, Practical clflush Banner & RDTSC Oscilloscope
+      const busTraceY1 = cpuY1 + 20, busTraceY2 = cpuY1 + 28;
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "bold 9px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillText("HIGH-SPEED SYSTEM BUS (QPI/UPI 64-BYTE)", busX1 + (busX2 - busX1) / 2, busTraceY1 - 6);
-      ctx.textAlign = "left";
+      ctx.fillText("SHARED PHYSICAL PAGE BUS (QPI/UPI 64B LINE)", (busX1 + busX2) / 2, cpuY1 + 11);
 
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 3;
@@ -1094,553 +1381,313 @@ void probe(char *adrs) {
       ctx.moveTo(cpuX2, busTraceY2); ctx.lineTo(ramX1, busTraceY2);
       ctx.stroke();
 
-      // Bus pulse
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
-      ctx.arc(busX1 + 20 + busPulseX, busTraceY1 + 5, 5, 0, Math.PI * 2);
+      ctx.arc(busX1 + 12 + busPulseX, busTraceY1 + 4, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // RDTSC Digital Storage Oscilloscope Bezel
-      const instY1 = busTraceY2 + 18;
-      const instY2 = cpuY2 - 12;
+      // Practical clflush info banner
+      const infoY1 = busTraceY2 + 10, infoH = 40;
+      ctx.fillStyle = "#0c1528";
+      ctx.fillRect(busX1 + 8, infoY1, busX2 - busX1 - 16, infoH);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(busX1 + 8, infoY1, busX2 - busX1 - 16, infoH);
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 8px Consolas, monospace";
+      ctx.fillText("HOW FLUSH WORKS: Shared .so/.dll or KSM -> Same Physical RAM Frame", (busX1 + busX2) / 2, infoY1 + 15);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("clflush [attacker_va] evicts the victim's shared line across L1/L2/L3!", (busX1 + busX2) / 2, infoY1 + 31);
+
+      // RDTSC Oscilloscope
+      const instY1 = infoY1 + infoH + 10, instY2 = cpuY2 - 8;
       ctx.fillStyle = "#050a14";
-      ctx.fillRect(busX1 + 10, instY1, busX2 - busX1 - 20, instY2 - instY1);
+      ctx.fillRect(busX1 + 8, instY1, busX2 - busX1 - 16, instY2 - instY1);
       ctx.strokeStyle = "#0284c7";
       ctx.lineWidth = 2;
-      ctx.strokeRect(busX1 + 10, instY1, busX2 - busX1 - 20, instY2 - instY1);
+      ctx.strokeRect(busX1 + 8, instY1, busX2 - busX1 - 16, instY2 - instY1);
 
-      // Title bar
       ctx.fillStyle = "#0f172a";
-      ctx.fillRect(busX1 + 14, instY1 + 4, busX2 - busX1 - 28, 26);
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText("⏱ RDTSC HARDWARE LATENCY OSCILLOSCOPE", busX1 + 22, instY1 + 21);
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "9px Consolas, monospace";
-      ctx.textAlign = "right";
-      ctx.fillText("TIMEBASE: 50 cyc/div", busX2 - 22, instY1 + 21);
+      ctx.fillRect(busX1 + 11, instY1 + 3, busX2 - busX1 - 22, 24);
       ctx.textAlign = "left";
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText("⏱ RDTSC HARDWARE LATENCY OSCILLOSCOPE", busX1 + 18, instY1 + 18);
 
-      // Grid
-      const gridTop = instY1 + 36;
-      const gridBot = instY2 - 14;
-      const gridW = (busX2 - 20) - (busX1 + 20);
-      const gridH = gridBot - gridTop;
+      const gridTop = instY1 + 30, gridBot = instY2 - 10;
+      const gridW = Math.max(60, (busX2 - 18) - (busX1 + 18));
+      const gridH = Math.max(60, gridBot - gridTop);
 
       ctx.strokeStyle = "#0f1d33";
       ctx.lineWidth = 1;
-      for (let gx = busX1 + 20; gx < busX2 - 20; gx += Math.max(30, Math.floor(gridW / 8))) {
+      for (let gx = busX1 + 18; gx < busX2 - 18; gx += Math.max(28, Math.floor(gridW / 7))) {
         ctx.beginPath(); ctx.moveTo(gx, gridTop); ctx.lineTo(gx, gridBot); ctx.stroke();
       }
-      for (let gy = gridTop; gy < gridBot; gy += Math.max(24, Math.floor(gridH / 5))) {
-        ctx.beginPath(); ctx.moveTo(busX1 + 20, gy); ctx.lineTo(busX2 - 20, gy); ctx.stroke();
+      for (let gy = gridTop; gy < gridBot; gy += Math.max(22, Math.floor(gridH / 5))) {
+        ctx.beginPath(); ctx.moveTo(busX1 + 18, gy); ctx.lineTo(busX2 - 18, gy); ctx.stroke();
       }
 
-      // Threshold line
-      const threshY = gridTop + gridH * 0.45;
+      const threshY = gridTop + gridH * 0.48;
       ctx.strokeStyle = "#eab308";
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(busX1 + 20, threshY); ctx.lineTo(busX2 - 20, threshY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(busX1 + 18, threshY); ctx.lineTo(busX2 - 18, threshY); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = "#eab308";
       ctx.font = "bold 8px Consolas, monospace";
       ctx.textAlign = "right";
-      ctx.fillText("THRESHOLD: ~120 CYCLES", busX2 - 24, threshY - 6);
-      ctx.textAlign = "left";
+      ctx.fillText("THRESHOLD: ~120 CYCLES", busX2 - 20, threshY - 5);
+      ctx.textAlign = "center";
 
-      // Waveform / Measurement
+      const waveBase = gridBot - gridH * 0.24;
+      const midW = (busX1 + busX2) / 2;
+
       if (p1LastProbe.addr !== null) {
         const hit = p1LastProbe.hit;
         const cyc = p1LastProbe.cycles;
         const cCol = hit ? "#22c55e" : "#ef4444";
+        const tag = p1LastProbe.reloaded ? "RELOADED HIT (2nd PROBE!)" : (hit ? "L1 HIT" : "DRAM MISS -> RELOADED");
         ctx.fillStyle = cCol;
-        ctx.font = "bold 11px Consolas, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(`PROBED: ADDR 0x${p1LastProbe.addr.toString(16).padStart(2, '0')}  |  LATENCY: ${cyc} CYCLES  |  RESULT: ${hit ? 'L1 CACHE HIT' : 'DRAM MISS'}`, busX1 + (busX2 - busX1) / 2, gridTop + 20);
-        ctx.textAlign = "left";
-
-        const waveBaseline = gridBot - gridH * 0.3;
-        const waveX1 = busX1 + 25;
-        const waveX2 = busX2 - 25;
-        const midWave = (waveX1 + waveX2) / 2;
+        ctx.font = "bold 10px Consolas, monospace";
+        ctx.fillText(`ADDR ${p1LastProbe.addr} (0x${p1LastProbe.addr.toString(16).padStart(2,'0')}) | ${cyc} CYC | ${tag}`, midW, gridTop + 18);
 
         ctx.strokeStyle = cCol;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(waveX1, waveBaseline);
-
+        ctx.moveTo(busX1 + 22, waveBase);
         if (hit) {
-          ctx.lineTo(midWave - 40, waveBaseline);
-          ctx.lineTo(midWave - 15, waveBaseline - gridH * 0.45);
-          ctx.lineTo(midWave + 15, waveBaseline);
-          ctx.lineTo(waveX2, waveBaseline);
+          ctx.lineTo(midW - 30, waveBase);
+          ctx.lineTo(midW - 10, waveBase - gridH * 0.42);
+          ctx.lineTo(midW + 10, waveBase);
+          ctx.lineTo(busX2 - 22, waveBase);
           ctx.stroke();
-          ctx.fillStyle = "#22c55e";
-          ctx.font = "bold 9px Consolas, monospace";
-          ctx.textAlign = "center";
-          ctx.fillText(`⚡ FAST ACCESS (${cyc} cyc)`, midWave, waveBaseline - gridH * 0.45 - 8);
+          ctx.fillText(`⚡ FAST SRAM HIT (${cyc} cyc)`, midW, waveBase - gridH * 0.42 - 8);
         } else {
-          ctx.lineTo(midWave - 90, waveBaseline);
-          ctx.lineTo(midWave - 60, waveBaseline - gridH * 0.35);
-          ctx.lineTo(midWave + 60, waveBaseline - gridH * 0.35);
-          ctx.lineTo(midWave + 90, waveBaseline);
-          ctx.lineTo(waveX2, waveBaseline);
+          ctx.lineTo(midW - 75, waveBase);
+          ctx.lineTo(midW - 50, waveBase - gridH * 0.30);
+          ctx.lineTo(midW + 50, waveBase - gridH * 0.30);
+          ctx.lineTo(midW + 75, waveBase);
+          ctx.lineTo(busX2 - 22, waveBase);
           ctx.stroke();
-          ctx.fillStyle = "#ef4444";
-          ctx.font = "bold 9px Consolas, monospace";
-          ctx.textAlign = "center";
-          ctx.fillText(`⏳ SYSTEM BUS STALL (${cyc} cyc)`, midWave, waveBaseline - gridH * 0.35 - 8);
+          ctx.fillText(`⏳ DRAM BUS STALL (${cyc} cyc)`, midW, waveBase - gridH * 0.30 - 8);
         }
-        ctx.textAlign = "left";
       } else {
         ctx.fillStyle = "#facc15";
-        ctx.font = "bold 10px Consolas, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText("OSCILLOSCOPE READY: PROBE ANY ADDRESS (0-19)", busX1 + (busX2 - busX1) / 2, gridTop + 24);
+        ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillText("OSCILLOSCOPE READY: PROBE ANY ADDRESS (0-19)", midW, gridTop + 20);
         ctx.fillStyle = "#94a3b8";
-        ctx.font = "9px Consolas, monospace";
-        ctx.fillText("L1 HIT: <80 CYCLES   |   DRAM MISS: >250 CYCLES", busX1 + (busX2 - busX1) / 2, gridTop + 46);
-        ctx.textAlign = "left";
-
-        const waveBaseline = gridBot - gridH * 0.3;
+        ctx.fillText("L1 HIT: <80 CYCLES  |  DRAM MISS: >250 CYCLES", midW, gridTop + 38);
         ctx.strokeStyle = "#334155";
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(busX1 + 25, waveBaseline);
-        ctx.lineTo(busX2 - 25, waveBaseline);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(busX1 + 22, waveBase); ctx.lineTo(busX2 - 22, waveBase); ctx.stroke();
       }
+      ctx.textAlign = "left";
 
-      // 3. DDR4 Physical DRAM DIMM Module
+      // 3. DDR4 DRAM Grid (ONLY reveals probed addresses — clickable!)
       ctx.fillStyle = "#042f2e";
       ctx.fillRect(ramX1, cpuY1, ramX2 - ramX1, cpuY2 - cpuY1);
       ctx.strokeStyle = "#14b8a6";
       ctx.lineWidth = 2;
       ctx.strokeRect(ramX1, cpuY1, ramX2 - ramX1, cpuY2 - cpuY1);
 
-      // Gold Edge Fingers
       ctx.fillStyle = "#eab308";
       for (let px = ramX1 + 10; px < ramX2 - 10; px += 14) {
         ctx.fillRect(px, cpuY2, 6, 5);
       }
 
       ctx.fillStyle = "#2dd4bf";
-      ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillText("OFF-CHIP DDR4 DRAM (DIMM MODULE - BANK 0)", ramX1 + 15, cpuY1 + 18);
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.fillText("SHARED DRAM PAGES (CLICK CELL TO SELECT)", ramX1 + 12, cpuY1 + 18);
 
-      // 20 Memory Address Cells Grid (4 rows x 5 cols)
-      const cellW = (ramX2 - ramX1 - 40) / 5;
-      const cellH = (cpuY2 - cpuY1 - 65) / 4;
+      const cellW = (ramX2 - ramX1 - 30) / 5;
+      const cellH = (cpuY2 - cpuY1 - 48) / 4;
 
       for (let i = 0; i < 20; i++) {
-        const col = i % 5;
-        const row = Math.floor(i / 5);
-        const cx = ramX1 + 15 + col * cellW;
-        const cy = cpuY1 + 36 + row * cellH;
-        const isCached = p1PrepCounter.includes(i);
-        const isProbed = (p1LastProbe.addr === i);
+        const col = i % 5, row = Math.floor(i / 5);
+        const cx = ramX1 + 14 + col * cellW;
+        const cy = cpuY1 + 32 + row * cellH;
+        const cw = cellW - 5, ch = cellH - 5;
+        p1DramBounds[i] = { x1: cx, y1: cy, x2: cx + cw, y2: cy + ch };
 
-        ctx.fillStyle = isCached ? "#064e3b" : "#090f1d";
-        ctx.fillRect(cx, cy, cellW - 5, cellH - 5);
+        const rec = p1ProbedResults[i];
+        const isProbedNow = (p1LastProbe.addr === i);
 
-        ctx.strokeStyle = isProbed ? "#facc15" : (isCached ? "#22c55e" : "#334155");
-        ctx.lineWidth = isProbed ? 3 : (isCached ? 2 : 1);
-        ctx.strokeRect(cx, cy, cellW - 5, cellH - 5);
+        let fill = "#090f1d", border = "#334155", lw = 1, addrCol = "#cbd5e1";
+        let stTxt = (p1CacheFlushed && !p1VictimTriggered) ? "FLUSHED" : "UNPROBED", stCol = "#64748b";
+        if (rec) {
+          if (rec.hit) {
+            fill = "#064e3b"; border = isProbedNow ? "#facc15" : "#22c55e"; lw = isProbedNow ? 3 : 2;
+            addrCol = "#ffffff"; stTxt = `HIT ${rec.cycles}c`; stCol = "#34d399";
+          } else {
+            fill = "#2d0f18"; border = isProbedNow ? "#facc15" : "#ef4444"; lw = isProbedNow ? 3 : 1.5;
+            addrCol = "#fecaca"; stTxt = `MISS ${rec.cycles}c`; stCol = "#f87171";
+          }
+        }
 
-        // Address label
-        ctx.fillStyle = isCached ? "#ffffff" : "#cbd5e1";
-        ctx.font = "bold 10px Consolas, monospace";
-        ctx.fillText(`0x${i.toString(16).padStart(2, '0')}`, cx + 8, cy + 14);
+        ctx.fillStyle = fill;
+        ctx.fillRect(cx, cy, cw, ch);
+        ctx.strokeStyle = border;
+        ctx.lineWidth = lw;
+        ctx.strokeRect(cx, cy, cw, ch);
 
-        // State label
-        ctx.fillStyle = isCached ? "#34d399" : "#64748b";
+        ctx.textAlign = "center";
+        ctx.fillStyle = addrCol;
+        ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillText(`${i.toString().padStart(2,'0')} (0x${i.toString(16).padStart(2,'0')})`, cx + cw / 2, cy + 14);
+        ctx.fillStyle = stCol;
         ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText(isCached ? "L1 HIT" : "DRAM", cx + 8, cy + cellH - 12);
+        ctx.fillText(stTxt, cx + cw / 2, cy + ch - 10);
+        ctx.textAlign = "left";
       }
 
-      // Draw Execution Thread Token
-      drawExecutionToken(W * tokenNormX, H * tokenNormY - tokenHop);
+      drawExecutionToken(W * tokenNormX, H * tokenNormY - tokenHop, "#0284c7");
     }
 
-        ctx.fillStyle = isCached ? "#134e4a" : "#0f172a";
-        ctx.fillRect(cx, cy, cellW - 5, cellH - 5);
-        ctx.strokeStyle = isCached ? "#22c55e" : "#334155";
-        ctx.lineWidth = isCached ? 1.5 : 1;
-        ctx.strokeRect(cx, cy, cellW - 5, cellH - 5);
-
-        ctx.fillStyle = isCached ? "#38bdf8" : "#94a3b8";
-        ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`0x${i.toString(16).padStart(2, '0')}`, cx + 6, cy + 14);
-
-        ctx.fillStyle = isCached ? "#22c55e" : "#475569";
-        ctx.font = "8px Consolas, monospace";
-        ctx.fillText(isCached ? "L1 HIT" : "DRAM", cx + 6, cy + cellH - 10);
+    function updateP1HitsHud() {
+      const hits = Object.keys(p1ProbedResults).map(Number).filter(a => p1ProbedResults[a].hit).sort((a, b) => a - b);
+      const el = document.getElementById('p1HitsSummary');
+      if (hits.length > 0) {
+        el.textContent = `Discovered Fast Hits (<80 cyc): ${hits.join(', ')}`;
+        el.style.color = "#22c55e";
+      } else {
+        el.textContent = "Discovered Fast Hits (<80 cyc): None yet";
+        el.style.color = "#facc15";
       }
-
-      // Draw Execution Thread Token
-      drawExecutionToken(W * tokenNormX, H * tokenNormY - tokenHop);
     }
-
-    // ==============================================================
-    // PART 2: 5-STAGE RISC CPU DATAPATH & STORAGE ROUTER
-    // ==============================================================
-    function drawPart2Silicon(W, H) {
-      const topY = 40;
-      const stageH = H * 0.44;
-      const stageW = (W - 80) / 5;
-
-      // Writeback Feedback Loop Bus (WB -> DE)
-      const wbX = 40 + 4 * stageW + stageW / 2;
-      const deX = 40 + 1 * stageW + stageW / 2;
-      ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(wbX, topY); ctx.lineTo(wbX, topY - 20); ctx.lineTo(deX, topY - 20); ctx.lineTo(deX, topY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "#facc15";
-      ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText("WRITEBACK FEEDBACK BUS: RegWrite (WB -> DE)", (wbX + deX) / 2 - 120, topY - 26);
-
-      // Main Pipeline Bus
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(40, topY + stageH / 2); ctx.lineTo(W - 40, topY + stageH / 2);
-      ctx.stroke();
-
-      const stageDefs = [
-        { abbr: "IF", name: "Fetch", inst: p2Stages.if, sub: `PC: ${p2PC}`, col: "#0284c7" },
-        { abbr: "DE", name: "Decode", inst: p2Stages.de, sub: `r1:${p2Regs.r1 || '--'} r2:${p2Regs.r2 || '--'}`, col: "#d97706" },
-        { abbr: "EX", name: "Execute ALU", inst: p2Stages.ex, sub: "ALU \\___/", col: "#9333ea" },
-        { abbr: "ME", name: "Memory", inst: p2Stages.me, sub: "L1/L2/DRAM Router", col: "#16a34a" },
-        { abbr: "WB", name: "Writeback", inst: p2Stages.wb, sub: `Commit: r3=${p2Regs.r3 || '--'}`, col: "#ca8a04" }
-      ];
-
-      stageDefs.forEach((st, idx) => {
-        const sx = 40 + idx * stageW;
-        const sw = stageW - 20;
-        const isActive = (st.inst !== "nop");
-
-        ctx.fillStyle = "#090e1a";
-        ctx.fillRect(sx, topY, sw, stageH);
-        ctx.strokeStyle = isActive ? st.col : "#334155";
-        ctx.lineWidth = isActive ? 2 : 1;
-        ctx.strokeRect(sx, topY, sw, stageH);
-
-        // Header
-        ctx.fillStyle = isActive ? st.col : "#1e293b";
-        ctx.fillRect(sx, topY, sw, 24);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(`${st.abbr} (${st.name})`, sx + 8, topY + 16);
-
-        // Instruction
-        ctx.fillStyle = isActive ? "#facc15" : "#64748b";
-        ctx.font = "bold 11px Consolas, monospace";
-        ctx.fillText(st.inst, sx + 8, topY + 50);
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "8px Consolas, monospace";
-        ctx.fillText(st.sub, sx + 8, topY + 75);
-
-        // ALU Wedge
-        if (st.abbr === "EX") {
-          const aluCx = sx + sw / 2;
-          const aluCy = topY + stageH - 22;
-          ctx.fillStyle = isActive ? "#581c87" : "#1e293b";
-          ctx.strokeStyle = isActive ? "#c084fc" : "#475569";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(aluCx - 35, aluCy - 12);
-          ctx.lineTo(aluCx + 35, aluCy - 12);
-          ctx.lineTo(aluCx + 22, aluCy + 12);
-          ctx.lineTo(aluCx - 22, aluCy + 12);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#fff";
-          ctx.font = "bold 8px Consolas, monospace";
-          ctx.fillText("ALU", aluCx - 9, aluCy + 3);
-        }
-
-        // Interstage Latches
-        if (idx < 4) {
-          const lx = sx + sw + 3;
-          ctx.fillStyle = "#1e293b";
-          ctx.fillRect(lx, topY + 10, 14, stageH - 20);
-          ctx.strokeStyle = "#475569";
-          ctx.strokeRect(lx, topY + 10, 14, stageH - 20);
-        }
-      });
-
-      // Storage Hierarchy Router (Bottom 40%)
-      const bottomY = topY + stageH + 18;
-      const tierH = Math.max(70, H - bottomY - 18);
-      const tierW = (W - 80) / 3;
-
-      const tiers = [
-        { name: "L1 DATA CACHE (Prep Counter)", delay: "1.0s Latency (1 Cycle)", desc: "ON-CHIP SRAM (FAST HIT)", col: "#22c55e", id: 1 },
-        { name: "L2 UNIFIED CACHE (Spice Pantry)", delay: "3.0s Latency (3 Cycles)", desc: "MID-LEVEL CACHE HIT", col: "#f59e0b", id: 3 },
-        { name: "MAIN DRAM MEMORY (Walk-In Freezer)", delay: "5.0s Latency (5 Cycles)", desc: "OFF-CHIP MEMORY WALL STALL", col: "#ef4444", id: 5 }
-      ];
-
-      tiers.forEach((t, tidx) => {
-        const tx = 40 + tidx * tierW;
-        const tw = tierW - 20;
-        const isTierActive = (p2Stages.me && p2Stages.me.includes("lw") && (
-          (t.id === 1 && p2Stages.me.includes("5")) ||
-          (t.id === 3 && p2Stages.me.includes("16")) ||
-          (t.id === 5 && p2Stages.me.includes("17"))
-        ));
-
-        ctx.fillStyle = "#090e1a";
-        ctx.fillRect(tx, bottomY, tw, tierH);
-        ctx.strokeStyle = isTierActive ? t.col : "#334155";
-        ctx.lineWidth = isTierActive ? 2 : 1;
-        ctx.strokeRect(tx, bottomY, tw, tierH);
-
-        ctx.fillStyle = isTierActive ? t.col : "#111c33";
-        ctx.fillRect(tx, bottomY, tw, 22);
-        ctx.fillStyle = isTierActive ? "#fff" : "#cbd5e1";
-        ctx.font = "bold 9px Consolas, monospace";
-        ctx.fillText(t.name, tx + 10, bottomY + 15);
-
-        ctx.fillStyle = t.col;
-        ctx.font = "bold 11px Consolas, monospace";
-        ctx.fillText(t.delay, tx + 10, bottomY + 40);
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "8px Consolas, monospace";
-        ctx.fillText(t.desc, tx + 10, bottomY + 58);
-      });
-
-      drawExecutionToken(W * tokenNormX, H * tokenNormY);
-    }
-
-    // ==============================================================
-    // PART 3: DRAM SILICON MATRIX & TRENCH CAPACITORS
-    // ==============================================================
-    function drawPart3Silicon(W, H) {
-      const marginX = 30;
-      const contentW = W - 2 * marginX;
-      const rowY1 = H * 0.18;
-      const rowY2 = H * 0.45;
-      const rowY3 = H * 0.72;
-      const pteY = H * 0.86;
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 11px Consolas, monospace";
-      ctx.fillText("DRAM SILICON SUBSTRATE (<20nm Technology) • BANK 0 ROW MATRIX", W / 2 - 200, 20);
-
-      // Aggressor 1 (Row A)
-      const agg1Active = (p3RecentHammers[p3RecentHammers.length - 1] === p3SandwichA);
-      ctx.strokeStyle = agg1Active ? "#ef4444" : "#475569";
-      ctx.lineWidth = agg1Active ? 4 : 2;
-      ctx.beginPath();
-      ctx.moveTo(marginX, rowY1); ctx.lineTo(marginX + contentW, rowY1);
-      ctx.stroke();
-
-      ctx.fillStyle = agg1Active ? "#f87171" : "#94a3b8";
-      ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(`Aggressor Wordline 1: Row ${p3SandwichA} (Even) ${agg1Active ? '⚡ HIGH-VOLTAGE ACTIVATION (V_PP = 2.5V)' : '[Precharged 0V]'}`, marginX + 10, rowY1 - 10);
-
-      // Victim Wordline (Row T)
-      const isDisturbed = p3AccessListFallen;
-      ctx.strokeStyle = isDisturbed ? "#ef4444" : "#22c55e";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(marginX, rowY2); ctx.lineTo(marginX + contentW, rowY2);
-      ctx.stroke();
-
-      ctx.fillStyle = isDisturbed ? "#f87171" : "#4ade80";
-      ctx.font = "bold 10px Consolas, monospace";
-      ctx.fillText(`VICTIM WORDLINE: Row ${p3TargetRow} [SECURITY ACCESS LIST / PTE] &bull; ${isDisturbed ? '⚡ BIT-FLIP BREACHED!' : 'PROTECTED [Capacitor Charged]'}`, marginX + 10, rowY2 - 25);
-
-      // 6 Trench Capacitor Cells
-      const capW = (contentW - 60) / 6;
-      for (let c = 0; c < 6; c++) {
-        const cx = marginX + 25 + c * capW;
-        const cy = rowY2 - 18;
-        const isTargetCell = (c === 2);
-        const cellV = isTargetCell && isDisturbed ? 0.22 : isTargetCell ? 0.65 : 1.18;
-        const chargePct = Math.min(1.0, Math.max(0.05, cellV / 1.20));
-        const isFlipped = isTargetCell && isDisturbed;
-
-        ctx.fillStyle = "#090e1a";
-        ctx.fillRect(cx, cy, capW - 12, 44);
-        ctx.strokeStyle = isFlipped ? "#ef4444" : "#38bdf8";
-        ctx.lineWidth = isTargetCell ? 1.5 : 1;
-        ctx.strokeRect(cx, cy, capW - 12, 44);
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "bold 8px Consolas, monospace";
-        ctx.fillText(`Cap C${c}`, cx + 6, cy + 12);
-
-        // Charge Bar
-        const barCol = isFlipped ? "#ef4444" : (chargePct > 0.6 ? "#22c55e" : "#f59e0b");
-        ctx.fillStyle = barCol;
-        ctx.fillRect(cx + 4, cy + 18, (capW - 20) * chargePct, 10);
-
-        ctx.fillText(isFlipped ? "BIT: 0!" : `${cellV.toFixed(2)}V`, cx + 6, cy + 38);
-      }
-
-      // Aggressor 2 (Row B)
-      const agg2Active = (p3RecentHammers[p3RecentHammers.length - 1] === p3SandwichB);
-      ctx.strokeStyle = agg2Active ? "#ef4444" : "#475569";
-      ctx.lineWidth = agg2Active ? 4 : 2;
-      ctx.beginPath();
-      ctx.moveTo(marginX, rowY3); ctx.lineTo(marginX + contentW, rowY3);
-      ctx.stroke();
-
-      ctx.fillStyle = agg2Active ? "#f87171" : "#94a3b8";
-      ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText(`Aggressor Wordline 2: Row ${p3SandwichB} (Even) ${agg2Active ? '⚡ HIGH-VOLTAGE ACTIVATION (V_PP = 2.5V)' : '[Precharged 0V]'}`, marginX + 10, rowY3 + 14);
-
-      // Electromagnetic Crosstalk Sparks
-      if (shelfShake > 0) {
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 6; i++) {
-          const sx = marginX + 50 + i * (contentW / 7);
-          ctx.beginPath();
-          ctx.moveTo(sx, rowY1); ctx.lineTo(sx + 8, (rowY1 + rowY2) / 2); ctx.lineTo(sx - 4, rowY2); ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(sx + 15, rowY3); ctx.lineTo(sx + 22, (rowY2 + rowY3) / 2); ctx.lineTo(sx + 10, rowY2); ctx.stroke();
-        }
-      }
-
-      // 64-Bit Page Table Entry Register
-      ctx.fillStyle = "#040914";
-      ctx.fillRect(marginX, pteY, contentW, 36);
-      ctx.strokeStyle = isDisturbed ? "#ef4444" : "#0284c7";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(marginX, pteY, contentW, 36);
-
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 9px Consolas, monospace";
-      ctx.fillText("64-BIT PAGE TABLE ENTRY (PTE): [PFN: 0x00000001B400] &bull; P=1 | PCD=0 | A=1 | D=0", marginX + 12, pteY + 12);
-
-      const usText = isDisturbed ? "0 (SUPERVISOR / KERNEL ROOT PRIVILEGE GRANTED!)" : "1 (User Mode - Unprivileged)";
-      const rwText = isDisturbed ? "1 (Read / Write Access)" : "0 (Read-Only Protected)";
-      ctx.fillStyle = isDisturbed ? "#ef4444" : "#22c55e";
-      ctx.fillText(`[BIT 2] U/S Flag: ${usText}   |   [BIT 1] R/W Flag: ${rwText}`, marginX + 12, pteY + 26);
-
-      drawExecutionToken(marginX + 15, (agg1Active ? rowY1 : agg2Active ? rowY3 : rowY2));
-    }
-
-    function drawExecutionToken(cx, cy) {
-      const r = 13;
-      ctx.fillStyle = "#0284c7";
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 6, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 6, cy);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // --- PART 1: FLUSH + RELOAD ATTACK ENGINE ---
-    let p1All = Array.from({length: 20}, (_, i) => i);
-    let p1Secret = [];
-    let p1PrepCounter = [];
-    let p1Budget = 18;
 
     function p1Reset() {
-      // Pick 6 unique random secret numbers from 0-19
       p1Secret = [...p1All].sort(() => 0.5 - Math.random()).slice(0, 6);
       p1PrepCounter = [...p1All].sort(() => 0.5 - Math.random()).slice(0, 6);
-      p1Budget = 18;
-      p1LastProbe = { addr: null, hit: null, cycles: null };
+      p1Budget = 19;
+      p1ProbedResults = {};
+      p1CacheFlushed = false;
+      p1VictimTriggered = false;
+      p1FlushSweepSet = -1;
+      p1LastProbe = { addr: null, hit: null, cycles: null, reloaded: false };
       updateP1Budget();
-      document.getElementById('hudVal2').textContent = "-- s";
-      document.getElementById('hudFeedback').textContent = "Round reset. Flush cache (clflush), trigger victim order, and map hits!";
+      updateP1HitsHud();
+      if (currentPart === 1) {
+        document.getElementById('hudVal2').textContent = "-- cycles";
+        document.getElementById('hudVal2').style.color = "#38bdf8";
+        document.getElementById('hudFeedback').textContent = "Round reset. Step 1: Execute clflush to evict stale lines, then trigger victim and probe!";
+      }
       document.getElementById('p1GuessInput').value = "";
       targetTokenNormX = 0.16;
       tokenNormY = 0.50;
     }
 
     function updateP1Budget() {
+      if (currentPart !== 1) return;
       const el = document.getElementById('hudVal1');
-      el.textContent = `${p1Budget} / 18`;
+      el.textContent = `${p1Budget} / 19`;
       el.style.color = p1Budget > 8 ? '#22c55e' : p1Budget > 3 ? '#f59e0b' : '#ef4444';
     }
 
     function p1Flush() {
       p1PrepCounter = [];
-      p1LastProbe = { addr: null, hit: null, cycles: null };
-      document.getElementById('hudFeedback').textContent = "Cache Flushed (clflush executed). L1 SRAM lines evicted [V=0]!";
-      document.getElementById('hudVal2').textContent = "-- s";
+      p1ProbedResults = {};
+      p1CacheFlushed = true;
+      p1VictimTriggered = false;
+      p1LastProbe = { addr: null, hit: null, cycles: null, reloaded: false };
+      updateP1HitsHud();
+      let s = 0;
+      const sweep = setInterval(() => {
+        p1FlushSweepSet = s++;
+        if (s > 4) {
+          clearInterval(sweep);
+          p1FlushSweepSet = -1;
+        }
+      }, 60);
+      document.getElementById('hudFeedback').textContent = "clflush Complete: Evicted all 20 shared 64B lines across L1/L2/L3 -> DRAM [V=0]. Now click '2. Trigger Victim'!";
+      document.getElementById('hudVal2').textContent = "-- cycles";
+      document.getElementById('hudVal2').style.color = "#38bdf8";
       tokenHop = 15;
     }
 
     function p1TriggerVictim() {
-      // Victim loads secrets into L1 cache
       p1Secret.forEach(item => {
         if (!p1PrepCounter.includes(item)) p1PrepCounter.push(item);
       });
+      p1VictimTriggered = true;
       targetTokenNormX = 0.82;
-      setTimeout(() => { targetTokenNormX = 0.16; }, 400);
-      document.getElementById('hudFeedback').textContent = "Victim Executed: VIP memory lines loaded into L1 Data Cache [V=1]!";
+      setTimeout(() => { targetTokenNormX = 0.16; }, 380);
+      if (!p1CacheFlushed) {
+        document.getElementById('hudFeedback').textContent = "⚠ WARNING: Victim triggered WITHOUT flushing first! Stale cache lines will cause false-positive hits!";
+      } else {
+        document.getElementById('hudFeedback').textContent = "Victim Executed! 6 secret lines loaded into L1 SRAM (hidden). Click DRAM cells & measure rdtsc latency!";
+      }
     }
 
     function p1Probe() {
       if (p1Budget <= 0) {
-        alert("Out of probes! Hardware security monitor flagged access threshold. Reset round to retry.");
+        alert("Out of probes (19/19 used)! Hardware security monitor flagged cache contention. Round reset!");
+        p1Reset();
         return;
       }
-      const addr = parseInt(document.getElementById('p1ProbeInput').value);
+      const addr = parseInt(document.getElementById('p1ProbeInput').value, 10);
+      if (isNaN(addr) || addr < 0 || addr > 19) return;
       p1Budget--;
       updateP1Budget();
 
+      const prev = p1ProbedResults[addr];
+      const wasMissed = (prev && !prev.hit);
+
       if (p1PrepCounter.includes(addr)) {
-        // Cache Hit
-        tokenHop = 22;
+        tokenHop = 20;
         const cycles = Math.floor(52 + Math.random() * 24);
-        p1LastProbe = { addr, hit: true, cycles };
-        const latency = (0.05 + Math.random() * 0.04).toFixed(3);
-        document.getElementById('hudVal2').textContent = `${cycles} cyc (${latency}s HIT)`;
+        p1LastProbe = { addr, hit: true, cycles, reloaded: wasMissed };
+        if (!wasMissed) p1ProbedResults[addr] = { hit: true, cycles };
+        document.getElementById('hudVal2').textContent = `${cycles} cyc (L1 HIT)`;
         document.getElementById('hudVal2').style.color = "#22c55e";
-        document.getElementById('hudFeedback').textContent = `Probing 0x${addr.toString(16).padStart(2,'0')}: Found in L1 Data Cache! Fast Hit (${cycles} cycles)!`;
+        document.getElementById('hudFeedback').textContent = wasMissed
+          ? `Probing ${addr}: ${cycles} cyc — RELOADED HIT! (Your own prior miss loaded it into L1!)`
+          : `Probing ${addr} (0x${addr.toString(16).padStart(2,'0')}): FAST L1 SRAM HIT (${cycles} cycles) -> Victim accessed this line!`;
       } else {
-        // Cache Miss
         targetTokenNormX = 0.82;
-        setTimeout(() => { targetTokenNormX = 0.16; }, 500);
-        const cycles = Math.floor(260 + Math.random() * 65);
-        p1LastProbe = { addr, hit: false, cycles };
-        const latency = (1.75 + Math.random() * 0.35).toFixed(3);
-        document.getElementById('hudVal2').textContent = `${cycles} cyc (${latency}s MISS)`;
+        setTimeout(() => { targetTokenNormX = 0.16; }, 480);
+        const cycles = Math.floor(260 + Math.random() * 60);
+        p1LastProbe = { addr, hit: false, cycles, reloaded: false };
+        p1ProbedResults[addr] = { hit: false, cycles };
+        document.getElementById('hudVal2').textContent = `${cycles} cyc (DRAM MISS)`;
         document.getElementById('hudVal2').style.color = "#ef4444";
-        document.getElementById('hudFeedback').textContent = `Probing 0x${addr.toString(16).padStart(2,'0')}: Missing from L1! Fetched from DDR4 DRAM (${cycles} cycles).`;
-        p1PrepCounter.push(addr); // Line is now cached
+        document.getElementById('hudFeedback').textContent = `Probing ${addr} (0x${addr.toString(16).padStart(2,'0')}): SLOW DRAM MISS (${cycles} cycles) -> Not accessed by victim (now reloaded into L1).`;
+        p1PrepCounter.push(addr);
       }
+      updateP1HitsHud();
     }
 
     function p1Submit() {
       const val = document.getElementById('p1GuessInput').value.trim();
-      const numbers = val.replace(/,/g, ' ').split(/\s+/).map(x => parseInt(x)).filter(x => !isNaN(x));
-      numbers.sort((a, b) => a - b);
+      const numbers = [...new Set(val.replace(/,/g, ' ').split(/\s+/).map(x => parseInt(x, 10)).filter(x => !isNaN(x)))].sort((a, b) => a - b);
       const sortedSecret = [...p1Secret].sort((a, b) => a - b);
 
       if (numbers.length !== 6) {
-        alert(`Please enter exactly 6 numbers (you entered ${numbers.length}).`);
+        alert(`Please enter 6 unique numbers (0-19) separated by spaces (you entered ${numbers.length}).`);
         return;
       }
 
       if (JSON.stringify(numbers) === JSON.stringify(sortedSecret)) {
-        alert(`🎉 PART 1 CLEARED!\n\nYou successfully recovered the 6 VIP ingredients: [${sortedSecret.join(', ')}] using microarchitectural cache timing!\n\nAdvancing to Part 2!`);
-        switchPart(2);
+        document.getElementById('hudFeedback').textContent = "SECTION A CLEARED! Complete the Part 1 Section B Hardware Checkpoint to unlock Part 2.";
+        document.getElementById('p1CheckpointModal').style.display = 'flex';
       } else {
-        alert("❌ Access Denied! The timing profile does not match the VIP's secret order. Re-probe to isolate the cache hits!");
+        alert("❌ Access Denied! Timing footprint does not match the 6 VIP addresses. Flush first (clflush), trigger victim, and record all first-probe hits (<80 cycles)!");
       }
+    }
+
+    function submitModalP1Checkpoint() {
+      const q1 = document.querySelector('input[name="mP1q1"]:checked');
+      const q2 = document.querySelector('input[name="mP1q2"]:checked');
+      if (!q1 || q1.value !== "B") {
+        alert("❌ Question 1 Incorrect. Hint: Shared libraries (OpenSSL/libc) and KSM map both processes to the exact same physical DRAM frame.");
+        return;
+      }
+      if (!q2 || q2.value !== "B") {
+        alert("❌ Question 2 Incorrect. Hint: Probing a missed address loads it from DRAM into cache, causing a false-positive hit if probed again without clflush!");
+        return;
+      }
+      document.getElementById('p1CheckpointModal').style.display = 'none';
+      alert("🎉 PART 1 (SECTIONS A & B) MASTERED!\n\nAdvancing to Part 2: 5-Stage RISC CPU Pipeline & Memory Wall!");
+      switchPart(2);
     }
 
     function checkP1Quiz() {
@@ -1648,123 +1695,460 @@ void probe(char *adrs) {
       const res = document.getElementById('p1QuizResult');
       if (!selected) return;
       if (selected.value === "1") {
-        res.textContent = "✅ Correct! A 62-cycle fetch falls well below the 150-cycle DRAM threshold, proving a Cache Hit.";
+        res.textContent = "✅ Correct! A 62-cycle fetch falls well below the 120-cycle threshold, proving a Cache Hit.";
         res.style.color = "#22c55e";
       } else {
-        res.textContent = "❌ Incorrect. Remember that cache hits execute in <80 cycles, whereas DRAM fetches take 200+ cycles.";
+        res.textContent = "❌ Incorrect. Cache hits execute in <80 cycles, whereas DRAM fetches take >250 cycles.";
         res.style.color = "#ef4444";
       }
     }
 
-    // --- PART 2: 5-STAGE CPU PIPELINE ENGINE ---
-    const p2Program = [
-      { op: "lw", p1: "r1", p2: "5", tier: "L1 Cache Hit (1.0s)", x: 140 },
-      { op: "lw", p2: "r2", p2Addr: "16", tier: "L2 Cache Hit (3.0s)", x: 440 },
-      { op: "lw", p1: "r3", p2Addr: "17", tier: "Main Memory DRAM (5.0s)", x: 740 },
-      { op: "add", p1: "r3", p2: "r1", p3: "r2", tier: "ALU Add", x: 140 }
-    ];
+    // ==============================================================
+    // PART 2: 5-STAGE RISC CPU DATAPATH (ALL-STAGE ANIMATIONS + ANTI-BYPASS)
+    // ==============================================================
+    const p2Ones = [1, 5, 8, 12];
+    const p2Threes = [3, 7, 10, 16];
+    const p2Memory = { 5: 12, 8: 18, 16: 25, 17: 40, 19: 64 };
+    function p2TierOf(addr) {
+      if (p2Ones.includes(addr)) return 1;
+      if (p2Threes.includes(addr)) return 3;
+      return 5;
+    }
 
-    let p2Cycle = 0;
-    let p2PC = 0;
+    const p2Program = [
+      { op: "lw", p1: "r1", p2: "5", text: "lw r1 5" },
+      { op: "lw", p1: "r2", p2: "16", text: "lw r2 16" },
+      { op: "lw", p1: "r3", p2: "17", text: "lw r3 17" },
+      { op: "add", p1: "r3", p2: "r1", p3: "r2", text: "add r3 r1 r2" },
+      { op: "lw", p1: "r1", p2: "8", text: "lw r1 8" },
+      { op: "lw", p1: "r2", p2: "19", text: "lw r2 19" }
+    ];
+    // Expected metrics: L1=2 (5,8), L2=1 (16), DRAM=2 (17,19) -> Total = 15.0s
+    const p2Expected = { l1: 2, l2: 1, dram: 2, total: 15.0 };
+
+    let p2Cycle = 0, p2PC = 0, p2ManualSteps = 0;
+    let p2PredLocked = false, p2PredVal = null, p2CumDelay = 0.0;
+    let p2MidCheckPassed = false, p2PendingMeAddr = null, p2PendingMeDelay = null;
     let p2Stages = { if: "nop", de: "nop", ex: "nop", me: "nop", wb: "nop" };
+    let p2Events = { if: "Idle", de: "Idle", ex: "Idle", me: "Idle", wb: "Idle" };
     let p2Regs = { r1: null, r2: null, r3: null };
-    let p2AutoTimer = null;
-    let p2Completed = false;
+    let p2ActiveTier = null, p2ActiveAddr = null, p2ActiveVal = null;
+    let p2AnimProgress = 1.0, p2AnimSpeed = 0.06;
+    let p2AutoTimer = null, p2Completed = false;
+
+    function drawPart2Silicon(W, H) {
+      const t = p2AnimProgress;
+      const topY = 40;
+      const stageH = Math.max(115, H * 0.44);
+      const weights = [1.0, 1.0, 1.0, 1.45, 1.0];
+      const wSum = weights.reduce((a, b) => a + b, 0);
+      const gap = 16;
+      const usableW = (W - 70) - 4 * gap;
+
+      const rects = [];
+      let cx = 35;
+      weights.forEach(wt => {
+        const sw = usableW * (wt / wSum);
+        rects.push({ x: cx, w: sw });
+        cx += sw + gap;
+      });
+
+      // Writeback Feedback Bus (WB -> DE) + animated golden packet!
+      const deX = rects[1].x + rects[1].w / 2;
+      const wbX = rects[4].x + rects[4].w / 2;
+      const wbActive = (p2Stages.wb !== "nop" && p2Stages.wb !== "halt");
+      ctx.strokeStyle = wbActive ? "#facc15" : "#475569";
+      ctx.lineWidth = wbActive ? 3 : 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(wbX, topY); ctx.lineTo(wbX, topY - 18); ctx.lineTo(deX, topY - 18); ctx.lineTo(deX, topY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("WRITEBACK FEEDBACK BUS: RegWrite (WB -> DE)", (wbX + deX) / 2, topY - 24);
+      ctx.textAlign = "left";
+
+      if (wbActive && t < 1.0) {
+        const fbX = wbX - (wbX - deX) * t;
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(fbX, topY - 18, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Main interstage bus
+      ctx.strokeStyle = "#1e3a5f";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(20, topY + stageH / 2); ctx.lineTo(W - 20, topY + stageH / 2); ctx.stroke();
+
+      const stageDefs = [
+        { abbr: "IF", name: "Fetch", inst: p2Stages.if, sub: `PC: ${p2PC}`, col: "#0284c7", key: "if" },
+        { abbr: "DE", name: "Decode", inst: p2Stages.de, sub: `r1:${p2Regs.r1 ?? '--'} r2:${p2Regs.r2 ?? '--'}`, col: "#d97706", key: "de" },
+        { abbr: "EX", name: "Execute", inst: p2Stages.ex, sub: "ALU Datapath", col: "#9333ea", key: "ex" },
+        { abbr: "ME ★", name: "MEMORY ACCESS (KEY)", inst: p2Stages.me, sub: `Addr:${p2ActiveAddr ?? '--'} | Delay:${p2ActiveTier ?? 0}s`, col: "#16a34a", key: "me" },
+        { abbr: "WB", name: "Writeback", inst: p2Stages.wb, sub: `r3:${p2Regs.r3 ?? '--'}`, col: "#ca8a04", key: "wb" }
+      ];
+
+      stageDefs.forEach((st, idx) => {
+        const { x: sx, w: sw } = rects[idx];
+        const isActive = (st.inst !== "nop" && st.inst !== "halt");
+        const isMe = (st.key === "me");
+
+        ctx.fillStyle = (isMe && isActive) ? "#071a12" : (isActive ? "#0d182d" : "#090e1a");
+        ctx.fillRect(sx, topY, sw, stageH);
+        ctx.strokeStyle = isActive ? st.col : (isMe ? "#166534" : "#334155");
+        ctx.lineWidth = (isMe && isActive) ? 3 : (isActive ? 2 : 1);
+        ctx.strokeRect(sx, topY, sw, stageH);
+
+        ctx.fillStyle = isActive ? st.col : "#1e293b";
+        ctx.fillRect(sx, topY, sw, 24);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 9px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${st.abbr} (${st.name})`, sx + sw / 2, topY + 15);
+
+        ctx.fillStyle = isActive ? "#facc15" : "#64748b";
+        ctx.font = "bold 11px Consolas, monospace";
+        ctx.fillText(st.inst, sx + sw / 2, topY + 46);
+        ctx.fillStyle = isActive ? "#cbd5e1" : "#64748b";
+        ctx.font = "8px Consolas, monospace";
+        ctx.fillText(st.sub, sx + sw / 2, topY + 64);
+
+        // Live Event Pill
+        ctx.fillStyle = isActive ? st.col : "#1e293b";
+        ctx.fillRect(sx + 6, topY + stageH - 24, sw - 12, 18);
+        ctx.fillStyle = isActive ? "#fff" : "#64748b";
+        ctx.font = "bold 8px Consolas, monospace";
+        ctx.fillText(p2Events[st.key] || "Idle", sx + sw / 2, topY + stageH - 12);
+
+        // Per-Stage Hardware Animations
+        if (st.key === "if" && isActive) {
+          const px = sx + 10 + (sw - 20) * t;
+          ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(px, topY + 82, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (st.key === "de" && isActive) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(sx + 12, topY + 78, (sw - 24) * t, 8);
+        } else if (st.key === "ex") {
+          const aluCx = sx + sw / 2, aluCy = topY + stageH - 40;
+          ctx.fillStyle = (isActive && t < 0.85) ? "#a855f7" : (isActive ? "#581c87" : "#1e293b");
+          ctx.strokeStyle = isActive ? "#e9d5ff" : "#475569";
+          ctx.lineWidth = isActive ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(aluCx - 32, aluCy - 11); ctx.lineTo(aluCx + 32, aluCy - 11);
+          ctx.lineTo(aluCx + 20, aluCy + 11); ctx.lineTo(aluCx - 20, aluCy + 11);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 8px Consolas, monospace";
+          ctx.fillText(isActive ? "ALU ⚡" : "ALU", aluCx, aluCy + 3);
+        } else if (st.key === "me" && isActive) {
+          const bx = sx + 12, bw = sw - 24, by = topY + 74;
+          ctx.fillStyle = "#090e1a"; ctx.fillRect(bx, by, bw, 14);
+          ctx.strokeStyle = "#334155"; ctx.strokeRect(bx, by, bw, 14);
+          const fc = p2ActiveTier === 1 ? "#22c55e" : p2ActiveTier === 3 ? "#f59e0b" : p2ActiveTier === 5 ? "#ef4444" : "#38bdf8";
+          ctx.fillStyle = fc; ctx.fillRect(bx + 2, by + 2, (bw - 4) * t, 10);
+          if (p2ActiveTier === 5) {
+            ctx.fillStyle = "#fff"; ctx.font = "bold 8px Consolas, monospace";
+            ctx.fillText("⚠ DRAM MEMORY WALL STALL!", sx + sw / 2, by + 10);
+          }
+        } else if (st.key === "wb" && isActive) {
+          ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx + sw / 2, topY + 82, 5 + 7 * t, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.textAlign = "left";
+
+        // Interstage Latches
+        if (idx < 4) {
+          const lx = sx + sw + 2;
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(lx, topY + 12, 12, stageH - 24);
+          ctx.strokeStyle = isActive ? "#38bdf8" : "#475569";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(lx, topY + 12, 12, stageH - 24);
+        }
+      });
+
+      // Storage Hierarchy Router Connected to ME
+      const meCx = rects[3].x + rects[3].w / 2;
+      const bottomY = topY + stageH + 22;
+      const busMidY = topY + stageH + 11;
+      const tierH = Math.max(76, H - bottomY - 14);
+      const tierW = (W - 70) / 3;
+      const busCol = p2ActiveTier === 1 ? "#22c55e" : p2ActiveTier === 3 ? "#f59e0b" : p2ActiveTier === 5 ? "#ef4444" : "#16a34a";
+
+      ctx.strokeStyle = busCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(meCx, topY + stageH); ctx.lineTo(meCx, busMidY);
+      ctx.moveTo(35 + (tierW - 18) / 2, busMidY); ctx.lineTo(35 + 2 * tierW + (tierW - 18) / 2, busMidY);
+      ctx.stroke();
+
+      const tiers = [
+        { name: "L1 DATA CACHE (Prep Counter)", delay: "1.0s Latency (1 Cycle)", desc: "Addresses: 1, 5, 8, 12 | On-Die SRAM", col: "#22c55e", id: 1 },
+        { name: "L2 UNIFIED CACHE (Spice Pantry)", delay: "3.0s Latency (3 Cycles)", desc: "Addresses: 3, 7, 10, 16 | Mid-Level", col: "#f59e0b", id: 3 },
+        { name: "MAIN DRAM (Walk-In Freezer)", delay: "5.0s Latency (5 Cycles STALL)", desc: "All Other Addresses (17, 19) | Off-Chip", col: "#ef4444", id: 5 }
+      ];
+
+      let activeTierCx = null;
+      tiers.forEach((tr, tidx) => {
+        const tx = 35 + tidx * tierW, tw = tierW - 18, tCx = tx + tw / 2;
+        const isAct = (p2ActiveTier === tr.id);
+        if (isAct) activeTierCx = tCx;
+
+        ctx.strokeStyle = isAct ? tr.col : "#334155";
+        ctx.lineWidth = isAct ? 3 : 1;
+        ctx.beginPath(); ctx.moveTo(tCx, busMidY); ctx.lineTo(tCx, bottomY); ctx.stroke();
+
+        ctx.fillStyle = isAct ? (tr.id === 1 ? "#0a2217" : tr.id === 3 ? "#261907" : "#2a0b11") : "#090e1a";
+        ctx.fillRect(tx, bottomY, tw, tierH);
+        ctx.strokeStyle = isAct ? tr.col : "#334155";
+        ctx.lineWidth = isAct ? 3 : 1;
+        ctx.strokeRect(tx, bottomY, tw, tierH);
+
+        ctx.fillStyle = isAct ? tr.col : "#111c33";
+        ctx.fillRect(tx, bottomY, tw, 22);
+        ctx.textAlign = "center";
+        ctx.fillStyle = isAct ? "#fff" : "#cbd5e1";
+        ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillText(tr.name, tCx, bottomY + 14);
+        ctx.fillStyle = tr.col;
+        ctx.font = "bold 10px Consolas, monospace";
+        ctx.fillText(tr.delay, tCx, bottomY + 40);
+        ctx.fillStyle = isAct ? "#cbd5e1" : "#94a3b8";
+        ctx.font = "8px Consolas, monospace";
+        ctx.fillText(tr.desc, tCx, bottomY + 56);
+        if (isAct && p2ActiveAddr !== null) {
+          ctx.fillStyle = "#facc15";
+          ctx.font = "bold 9px Consolas, monospace";
+          ctx.fillText(`⚡ FETCHING ADDR ${p2ActiveAddr} -> VAL ${p2ActiveVal}`, tCx, bottomY + tierH - 8);
+        }
+        ctx.textAlign = "left";
+      });
+
+      // Round-trip animated ME <-> Tier bus packet!
+      if (activeTierCx !== null) {
+        let px, py;
+        if (t <= 0.5) {
+          const f = t / 0.5;
+          px = meCx + (activeTierCx - meCx) * f;
+          py = (topY + stageH) + (bottomY + 12 - (topY + stageH)) * f;
+        } else {
+          const f = (t - 0.5) / 0.5;
+          px = activeTierCx + (meCx - activeTierCx) * f;
+          py = (bottomY + 12) + ((topY + stageH) - (bottomY + 12)) * f;
+        }
+        drawExecutionToken(px, py, busCol);
+      }
+    }
+
+    function p2LockPrediction() {
+      const val = parseFloat(document.getElementById('p2PredInput').value);
+      if (isNaN(val) || val < 0) {
+        alert("Please enter a valid non-negative number of seconds (e.g. 15.0) to unlock the CPU!");
+        return;
+      }
+      p2PredVal = val;
+      p2PredLocked = true;
+      document.getElementById('p2PredInput').disabled = true;
+      const btn = document.getElementById('btnP2LockPred');
+      btn.disabled = true;
+      btn.textContent = "✔ Prediction Locked";
+      btn.className = "action-btn btn-green";
+      document.getElementById('btnP2Step').disabled = false;
+      updateP2CumHud();
+      updateP2UI("Prediction locked! Step through the first 4 cycles manually to inspect IF -> DE -> EX -> ME before Auto Run unlocks.");
+    }
+
+    function updateP2CumHud() {
+      const pTxt = p2PredLocked ? `${p2PredVal.toFixed(1)}s` : "[Not Locked]";
+      document.getElementById('p2CumDelayHud').textContent = `Cumulative Memory Delay: ${p2CumDelay.toFixed(1)}s | Prediction: ${pTxt}`;
+    }
 
     function p2Reset() {
-      if (p2AutoTimer) clearInterval(p2AutoTimer);
-      p2Cycle = 0;
-      p2PC = 0;
+      if (p2AutoTimer) { clearInterval(p2AutoTimer); p2AutoTimer = null; }
+      p2Cycle = 0; p2PC = 0; p2ManualSteps = 0;
+      p2PredLocked = false; p2PredVal = null; p2CumDelay = 0.0;
+      p2MidCheckPassed = false; p2PendingMeAddr = null; p2PendingMeDelay = null;
       p2Stages = { if: "nop", de: "nop", ex: "nop", me: "nop", wb: "nop" };
+      p2Events = { if: "Idle", de: "Idle", ex: "Idle", me: "Idle", wb: "Idle" };
       p2Regs = { r1: null, r2: null, r3: null };
-      p2Completed = false;
-      targetTokenNormX = 0.10;
-      tokenNormY = 0.22;
-      updateP2UI("Pipeline reset to Cycle 0.");
-      document.getElementById('btnP2Auto').textContent = "⏩ Auto Run";
+      p2ActiveTier = null; p2ActiveAddr = null; p2ActiveVal = null;
+      p2AnimProgress = 1.0; p2Completed = false;
+
+      const pi = document.getElementById('p2PredInput');
+      pi.disabled = false; pi.value = "";
+      const lp = document.getElementById('btnP2LockPred');
+      lp.disabled = false; lp.textContent = "🔒 Lock Prediction & Unlock CPU"; lp.className = "action-btn btn-purple";
+      document.getElementById('btnP2Step').disabled = true;
+      const ba = document.getElementById('btnP2Auto');
+      ba.disabled = true; ba.textContent = "🔒 Auto Run (Step 4x First)"; ba.className = "action-btn btn-gray";
+      document.getElementById('btnP2Checkpoint').disabled = true;
+
+      updateP2CumHud();
+      updateP2UI("Step 1: Inspect the Program & Cache Map, then lock in your Total Memory Delay prediction!");
+    }
+
+    function submitP2MeInterrupt() {
+      const sel = document.querySelector('input[name="mP2meTier"]:checked');
+      if (!sel) return;
+      if (parseInt(sel.value, 10) === p2PendingMeDelay) {
+        p2MidCheckPassed = true;
+        document.getElementById('p2MeInterruptModal').style.display = 'none';
+        alert(`✔ Correct! Address ${p2PendingMeAddr} hits that tier with a ${p2PendingMeDelay}.0s delay. Auto Run is now unlocked!`);
+        // Complete the paused step
+        p2FinishStepAfterMeCheck();
+      } else {
+        alert(`❌ Not quite! Check the Memory Hierarchy Address Map at the bottom of the canvas for Address ${p2PendingMeAddr}.`);
+      }
     }
 
     function p2StepCycle() {
-      if (p2Completed) return false;
-      p2Cycle++;
-
-      // Check halt
+      if (p2Completed || !p2PredLocked) return false;
       if (p2Stages.wb === "halt") {
         p2Completed = true;
-        updateP2UI("Pipeline Complete! All instructions retired.");
-        if (p2AutoTimer) clearInterval(p2AutoTimer);
-        // Trigger mandatory checkpoint challenge (cannot bypass!)
-        setTimeout(openP2Challenge, 400);
+        if (p2AutoTimer) { clearInterval(p2AutoTimer); p2AutoTimer = null; }
+        document.getElementById('btnP2Checkpoint').disabled = false;
+        updateP2UI("Pipeline Complete! Solve the Section B Checkpoint to unlock Part 3.");
+        setTimeout(openP2Challenge, 350);
         return false;
       }
 
-      // 1. WB
-      if (p2Stages.wb && p2Stages.wb.startsWith("lw r1")) p2Regs.r1 = 74;
-      if (p2Stages.wb && p2Stages.wb.startsWith("lw r2")) p2Regs.r2 = 72;
-      if (p2Stages.wb && p2Stages.wb.startsWith("lw r3")) p2Regs.r3 = 20;
-      if (p2Stages.wb && p2Stages.wb.startsWith("add r3")) p2Regs.r3 = 146;
-
-      // 2. ME Memory Access & Token Movement
-      let latencyStr = "-- s";
-      if (p2Stages.me && p2Stages.me.includes("lw")) {
-        tokenNormY = 0.80;
-        if (p2Stages.me.includes("5")) { targetTokenNormX = 0.16; latencyStr = "1.0s (L1 Hit)"; }
-        else if (p2Stages.me.includes("16")) { targetTokenNormX = 0.50; latencyStr = "3.0s (L2 Hit)"; }
-        else if (p2Stages.me.includes("17")) { targetTokenNormX = 0.84; latencyStr = "5.0s (DRAM Miss)"; }
-      } else {
-        targetTokenNormX = 0.50;
-        tokenNormY = 0.22;
+      // Check if first lw is about to execute in ME -> pause for interactive tier identification!
+      if (!p2MidCheckPassed && p2Stages.me && p2Stages.me.startsWith("lw ")) {
+        const parts = p2Stages.me.split(" ");
+        const addr = parseInt(parts[2], 10);
+        p2PendingMeAddr = addr;
+        p2PendingMeDelay = p2TierOf(addr);
+        document.getElementById('p2MeInterruptPrompt').innerHTML =
+          `Instruction <code>${p2Stages.me}</code> just entered the emphasized <strong>ME (Memory Access)</strong> stage! Look at the Address Map on the canvas — which tier services <strong>Address ${addr}</strong>?`;
+        document.getElementById('p2MeInterruptModal').style.display = 'flex';
+        return false;
       }
-      document.getElementById('hudVal2').textContent = latencyStr;
 
-      // Advance stages
+      return p2FinishStepAfterMeCheck();
+    }
+
+    function p2FinishStepAfterMeCheck() {
+      p2Cycle++;
+      p2ManualSteps++;
+      p2Events = { if: "Idle (nop)", de: "Idle (nop)", ex: "Idle (nop)", me: "Idle (nop)", wb: "Idle (nop)" };
+
+      // 1. WB
+      if (p2Stages.wb.startsWith("add r3")) {
+        p2Regs.r3 = (p2Regs.r1 || 0) + (p2Regs.r2 || 0);
+        p2Events.wb = `Commit r3=${p2Regs.r3}`;
+      } else if (p2Stages.wb.startsWith("lw ")) {
+        p2Events.wb = `Retire ${p2Stages.wb.split(" ")[1]}`;
+      }
+
+      // 2. ME (Emphasized!)
+      let latencyStr = "-- s";
+      if (p2Stages.me.startsWith("lw ")) {
+        const parts = p2Stages.me.split(" ");
+        const reg = parts[1];
+        const addr = parseInt(parts[2], 10);
+        const delay = p2TierOf(addr);
+        const val = p2Memory[addr] ?? 0;
+        p2ActiveTier = delay;
+        p2ActiveAddr = addr;
+        p2ActiveVal = val;
+        p2CumDelay += delay;
+        p2Regs[reg] = val;
+        const tLabel = delay === 1 ? "L1 Hit (1.0s)" : delay === 3 ? "L2 Hit (3.0s)" : "DRAM STALL (5.0s)";
+        latencyStr = tLabel;
+        p2Events.me = `Addr ${addr} -> ${tLabel}`;
+        p2AnimSpeed = delay === 5 ? 0.032 : (delay === 3 ? 0.048 : 0.07);
+      } else {
+        p2ActiveTier = null; p2ActiveAddr = null; p2ActiveVal = null;
+        p2AnimSpeed = 0.07;
+        if (p2Stages.me !== "nop" && p2Stages.me !== "halt") p2Events.me = "Bypass (No Mem)";
+      }
+
+      // 3. EX
+      if (p2Stages.ex.startsWith("add ")) {
+        p2Events.ex = `ALU: ${(p2Regs.r1||0)}+${(p2Regs.r2||0)}`;
+      } else if (p2Stages.ex.startsWith("lw ")) {
+        p2Events.ex = `Addr Gen #${p2Stages.ex.split(" ")[2]}`;
+      }
+
+      // 4. DE & IF event tags
+      if (p2Stages.de !== "nop" && p2Stages.de !== "halt") p2Events.de = `Decode '${p2Stages.de.split(" ")[0]}'`;
+      if (p2Stages.if !== "nop" && p2Stages.if !== "halt") p2Events.if = `Fetched '${p2Stages.if}'`;
+
+      // Trigger smooth all-stage animation
+      p2AnimProgress = 0.0;
+
+      // Advance pipeline latches
       p2Stages.wb = p2Stages.me;
       p2Stages.me = p2Stages.ex;
       p2Stages.ex = p2Stages.de;
       p2Stages.de = p2Stages.if;
-
-      // IF
       if (p2PC < p2Program.length) {
-        const item = p2Program[p2PC];
-        p2Stages.if = `${item.op} ${item.p1 || ''} ${item.p2 || item.p2Addr || ''}`.trim();
+        p2Stages.if = p2Program[p2PC].text;
         p2PC++;
       } else {
         p2Stages.if = "halt";
       }
 
-      updateP2UI(`Cycle ${p2Cycle}: Advanced 5 pipeline stages.`);
+      // Unlock Auto Run after 4 manual steps + ME tier check
+      if (p2ManualSteps >= 4 && p2MidCheckPassed && !p2Completed) {
+        const ba = document.getElementById('btnP2Auto');
+        if (ba.disabled) {
+          ba.disabled = false;
+          ba.textContent = "⏩ Auto Run";
+          ba.className = "action-btn btn-green";
+        }
+      }
+
+      if (currentPart === 2) {
+        document.getElementById('hudVal2').textContent = latencyStr;
+        document.getElementById('hudVal2').style.color = p2ActiveTier === 5 ? "#ef4444" : (p2ActiveTier === 3 ? "#f59e0b" : "#22c55e");
+      }
+      updateP2CumHud();
+      updateP2UI(`Cycle ${p2Cycle}: Advanced all 5 stages.${p2ActiveTier ? ' ME serviced ' + latencyStr + '.' : ''}`);
+
+      if (p2Stages.wb === "halt" && p2Stages.me === "halt" && p2Stages.ex === "halt") {
+        p2Completed = true;
+        if (p2AutoTimer) { clearInterval(p2AutoTimer); p2AutoTimer = null; }
+        document.getElementById('btnP2Step').disabled = true;
+        document.getElementById('btnP2Auto').disabled = true;
+        document.getElementById('btnP2Checkpoint').disabled = false;
+        setTimeout(openP2Challenge, 450);
+        return false;
+      }
       return true;
     }
 
     function p2ToggleAuto() {
+      if (!p2PredLocked || p2ManualSteps < 4 || !p2MidCheckPassed) return;
       if (p2AutoTimer) {
-        clearInterval(p2AutoTimer);
-        p2AutoTimer = null;
+        clearInterval(p2AutoTimer); p2AutoTimer = null;
         document.getElementById('btnP2Auto').textContent = "⏩ Auto Run";
       } else {
         document.getElementById('btnP2Auto').textContent = "⏸ Pause";
         p2AutoTimer = setInterval(() => {
           const cont = p2StepCycle();
           if (!cont && p2AutoTimer) {
-            clearInterval(p2AutoTimer);
-            p2AutoTimer = null;
+            clearInterval(p2AutoTimer); p2AutoTimer = null;
             document.getElementById('btnP2Auto').textContent = "⏩ Auto Run";
           }
-        }, 900);
+        }, 950);
       }
     }
 
     function updateP2UI(statusMsg) {
-      document.getElementById('hudVal1').textContent = `Cycle ${p2Cycle}`;
-      document.getElementById('hudFeedback').textContent = statusMsg;
-
+      if (currentPart === 2) {
+        document.getElementById('hudVal1').textContent = `Cycle ${p2Cycle}`;
+        document.getElementById('hudFeedback').textContent = statusMsg;
+      }
       document.getElementById('inst-if').textContent = p2Stages.if;
       document.getElementById('inst-de').textContent = p2Stages.de;
       document.getElementById('inst-ex').textContent = p2Stages.ex;
       document.getElementById('inst-me').textContent = p2Stages.me;
       document.getElementById('inst-wb').textContent = p2Stages.wb;
 
-      // Active styling
       document.getElementById('pipe-if').className = 'pipe-box' + (p2Stages.if !== 'nop' ? ' active-if' : '');
       document.getElementById('pipe-de').className = 'pipe-box' + (p2Stages.de !== 'nop' ? ' active-de' : '');
       document.getElementById('pipe-ex').className = 'pipe-box' + (p2Stages.ex !== 'nop' ? ' active-ex' : '');
@@ -1782,57 +2166,213 @@ void probe(char *adrs) {
     }
 
     function submitModalP2Checkpoint() {
-      const val = parseFloat(document.getElementById('modalP2Latency').value);
-      if (Math.abs(val - 9.0) < 0.1) {
-        document.getElementById('p2CheckpointModal').style.display = 'none';
-        alert("🎉 CORRECT! Total memory delay = 1.0s + 3.0s + 5.0s = 9.0s.\n\nYou have mastered the 5-stage pipeline and storage hierarchy! Unlocking Part 3!");
-        switchPart(3);
-      } else {
-        alert("❌ Incorrect! Add the three storage tier latencies: L1 Prep Counter (1.0s) + L2 Pantry (3.0s) + DRAM Freezer (5.0s).");
+      const l1 = parseInt(document.getElementById('modalP2L1').value, 10);
+      const l2 = parseInt(document.getElementById('modalP2L2').value, 10);
+      const dram = parseInt(document.getElementById('modalP2DRAM').value, 10);
+      const tot = parseFloat(document.getElementById('modalP2Latency').value);
+      const q2 = document.querySelector('input[name="mP2q2"]:checked');
+
+      if (l1 !== p2Expected.l1 || l2 !== p2Expected.l2 || dram !== p2Expected.dram) {
+        alert("❌ Tier counts incorrect! Check each `lw` address against L1={1,5,8,12}, L2={3,7,10,16}, DRAM=others. Remember `add` does not access memory!");
+        return;
       }
+      if (isNaN(tot) || Math.abs(tot - p2Expected.total) > 0.1) {
+        alert(`❌ Total delay incorrect! Multiply each count by its tier delay: (${p2Expected.l1}×1s) + (${p2Expected.l2}×3s) + (${p2Expected.dram}×5s).`);
+        return;
+      }
+      if (!q2 || q2.value !== "A") {
+        alert("❌ Question 2 incorrect! Think about on-chip register ALU operations vs. off-chip DRAM memory access (the Memory Wall).");
+        return;
+      }
+      document.getElementById('p2CheckpointModal').style.display = 'none';
+      alert(`🎉 PART 2 MASTERED!\n\nExact breakdown verified: ${l1} L1 + ${l2} L2 + ${dram} DRAM = ${tot.toFixed(1)}s.\n\nUnlocking Part 3: Double-Sided Rowhammer Attack!`);
+      switchPart(3);
     }
 
     function checkP2Latency() {
       const val = parseFloat(document.getElementById('p2LatencyInput').value);
       const res = document.getElementById('p2LatencyResult');
-      if (Math.abs(val - 9.0) < 0.1) {
-        res.textContent = "✅ Correct! 1.0s (L1) + 3.0s (L2) + 5.0s (DRAM) = 9.0s cumulative memory bottleneck.";
+      if (Math.abs(val - p2Expected.total) < 0.1) {
+        res.textContent = "✅ Correct! 2×1.0s (L1) + 1×3.0s (L2) + 2×5.0s (DRAM) = 15.0s cumulative memory stall.";
         res.style.color = "#22c55e";
       } else {
-        res.textContent = "❌ Incorrect. Remember: 1.0s + 3.0s + 5.0s = 9.0s.";
+        res.textContent = "❌ Incorrect. Count L1 (5, 8), L2 (16), and DRAM (17, 19) accesses.";
         res.style.color = "#ef4444";
       }
     }
 
-    // --- PART 3: ROWHAMMER DRAM ATTACK ENGINE ---
-    let p3TargetRow = 7;
-    let p3SandwichA = 6;
-    let p3SandwichB = 8;
-    let p3Actions = 20;
-    let p3RecentHammers = [];
-    let p3AccessListFallen = false;
+    // ==============================================================
+    // PART 3: DRAM SILICON MATRIX & ROWHAMMER (ZERO SPOILERS + 11 ACTIONS)
+    // ==============================================================
+    let p3TargetRow = 11, p3SandwichA = 10, p3SandwichB = 12;
+    let p3Actions = 11, p3DoubleHits = 0;
+    const p3MaxActions = 11, p3RequiredDS = 4;
+    let p3RecentHammers = [], p3RowStates = {};
+    let p3DiscoveredFlanks = new Set(), p3VictimIdentified = false;
+    let p3CellVoltage = 1.20, p3AccessListFallen = false, p3LastHammered = null;
+
+    function drawPart3Silicon(W, H) {
+      const marginX = 30, contentW = W - 2 * marginX;
+      const rowY1 = H * 0.20, rowY2 = H * 0.47, rowY3 = H * 0.72, pteY = H * 0.83;
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("DRAM SILICON SUBSTRATE (<20nm 1T-1C CELLS) • BANK 0 PHYSICAL WORDLINE MICROSCOPE", W / 2, 18);
+      ctx.textAlign = "left";
+
+      let topLabel, midLabel, botLabel, isAgg1 = false, isAgg2 = false, showLiveCap = false;
+      if (p3VictimIdentified) {
+        topLabel = `AGGRESSOR WORDLINE A: Row ${p3SandwichA} (Attacker Owns — NO Bits Flip Here!)`;
+        midLabel = `VICTIM WORDLINE: Row ${p3TargetRow} [OS KERNEL PTE — BITS FLIP HERE!]`;
+        botLabel = `AGGRESSOR WORDLINE B: Row ${p3SandwichB} (Attacker Owns — NO Bits Flip Here!)`;
+        isAgg1 = (p3LastHammered === p3SandwichA);
+        isAgg2 = (p3LastHammered === p3SandwichB);
+        showLiveCap = true;
+      } else if (p3DiscoveredFlanks.size === 1) {
+        const fl = [...p3DiscoveredFlanks][0];
+        topLabel = `DISCOVERED FLANKING AGGRESSOR: Row ${fl} (Coupling Detected Nearby!)`;
+        if (fl === 20) {
+          midLabel = "UNKNOWN ADJACENT VICTIM ROW: Row 19 [🔒 OS-PROTECTED — PROBE PARTNER ROW 18!]";
+          botLabel = "PARTNER NEEDED: Probe Row 18 to Sandwich Victim Row 19!";
+        } else {
+          midLabel = `UNKNOWN ADJACENT VICTIM ROW: Row ${fl - 1} or Row ${fl + 1} [🔒 OS-PROTECTED — BRACKET PARTNER!]`;
+          botLabel = `PARTNER NEEDED: Probe Row ${Math.max(2, fl - 2)} or Row ${Math.min(20, fl + 2)} to Sandwich Victim!`;
+        }
+        isAgg1 = (p3LastHammered === fl);
+        showLiveCap = true;
+      } else {
+        topLabel = `ACTIVE AGGRESSOR ROW: Row ${p3LastHammered ?? '?'} (Even — Attacker Owns — Bits NEVER Flip Here)`;
+        midLabel = "UNKNOWN ODD VICTIM ROW: [🔒 HIDDEN IN BANK 0 — USE STRIDE-BY-4 SEARCH (4, 8, 12, 16, 20)]";
+        botLabel = "PARTNER AGGRESSOR ROW: [NOT YET LOCATED]";
+        isAgg1 = (p3LastHammered !== null);
+      }
+
+      // Aggressor 1
+      ctx.strokeStyle = isAgg1 ? "#ef4444" : "#475569";
+      ctx.lineWidth = isAgg1 ? 4 : 2;
+      ctx.beginPath(); ctx.moveTo(marginX, rowY1); ctx.lineTo(marginX + contentW, rowY1); ctx.stroke();
+      ctx.fillStyle = isAgg1 ? "#f87171" : "#94a3b8";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText(topLabel + (isAgg1 ? " ⚡ ACTIVATED (2.5V)" : " [Precharged 0V]"), marginX + 10, rowY1 - 10);
+
+      // Victim Wordline
+      const isDist = p3AccessListFallen;
+      ctx.strokeStyle = isDist ? "#ef4444" : (p3VictimIdentified ? "#f59e0b" : "#22c55e");
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(marginX, rowY2); ctx.lineTo(marginX + contentW, rowY2); ctx.stroke();
+      ctx.fillStyle = isDist ? "#f87171" : (p3VictimIdentified ? "#facc15" : "#4ade80");
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.fillText(midLabel + (isDist ? " • ⚡ BIT-FLIPPED (1 -> 0)!" : (p3VictimIdentified ? " • ⚠ LEAKING CHARGE" : " • [CHARGED]")), marginX + 10, rowY2 - 24);
+
+      // 6 Trench Capacitors
+      const capW = (contentW - 60) / 6;
+      for (let c = 0; c < 6; c++) {
+        const cx = marginX + 25 + c * capW, cy = rowY2 - 16;
+        const isTarget = (c === 2);
+        const cellV = (isTarget && showLiveCap) ? p3CellVoltage : 1.20;
+        const pct = Math.min(1.0, Math.max(0.05, cellV / 1.20));
+        const flipped = isTarget && isDist;
+
+        ctx.fillStyle = "#090e1a";
+        ctx.fillRect(cx, cy, capW - 12, 42);
+        ctx.strokeStyle = flipped ? "#ef4444" : ((isTarget && p3VictimIdentified) ? "#facc15" : "#38bdf8");
+        ctx.lineWidth = isTarget ? 2 : 1;
+        ctx.strokeRect(cx, cy, capW - 12, 42);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 8px Consolas, monospace";
+        ctx.fillText((isTarget && p3VictimIdentified) ? "PTE Cap" : `1T-1C C${c}`, cx + 6, cy + 11);
+
+        const barCol = flipped ? "#ef4444" : (pct > 0.65 ? "#22c55e" : "#f59e0b");
+        ctx.fillStyle = barCol;
+        ctx.fillRect(cx + 4, cy + 16, (capW - 20) * pct, 10);
+        ctx.fillText(flipped ? "FLIP: 1->0!" : (showLiveCap ? `${cellV.toFixed(2)}V` : "1.20V"), cx + 6, cy + 36);
+      }
+
+      // Aggressor 2
+      ctx.strokeStyle = isAgg2 ? "#ef4444" : "#475569";
+      ctx.lineWidth = isAgg2 ? 4 : 2;
+      ctx.beginPath(); ctx.moveTo(marginX, rowY3); ctx.lineTo(marginX + contentW, rowY3); ctx.stroke();
+      ctx.fillStyle = isAgg2 ? "#f87171" : "#94a3b8";
+      ctx.font = "bold 9px Consolas, monospace";
+      ctx.fillText(botLabel + (isAgg2 ? " ⚡ ACTIVATED (2.5V)" : " [Precharged 0V]"), marginX + 10, rowY3 + 14);
+
+      // Electromagnetic Crosstalk Sparks
+      if (shelfShake > 0 && p3VictimIdentified) {
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 6; i++) {
+          const sx = marginX + 50 + i * (contentW / 7);
+          ctx.beginPath(); ctx.moveTo(sx, rowY1); ctx.lineTo(sx + 8, (rowY1 + rowY2) / 2); ctx.lineTo(sx - 4, rowY2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx + 15, rowY3); ctx.lineTo(sx + 22, (rowY2 + rowY3) / 2); ctx.lineTo(sx + 10, rowY2); ctx.stroke();
+        }
+      }
+
+      // 64-Bit PTE Exploit Register
+      ctx.fillStyle = "#040914";
+      ctx.fillRect(marginX, pteY, contentW, 38);
+      ctx.strokeStyle = isDist ? "#ef4444" : "#0284c7";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(marginX, pteY, contentW, 38);
+
+      ctx.fillStyle = isDist ? "#f87171" : "#38bdf8";
+      ctx.font = "bold 9px Consolas, monospace";
+      const ppnStr = isDist ? "PFN: 0x01B000 (POINTS TO KERNEL PAGE TABLE!)" : "PFN: 0x01B400 (Normal User Page)";
+      ctx.fillText(`HOW BIT-FLIP RECOVERS DATA (VICTIM PTE): [${ppnStr}] • P=1 | A=1`, marginX + 12, pteY + 13);
+
+      const usTxt = isDist ? "0 (SUPERVISOR / ARBITRARY RAM READ+WRITE!)" : "1 (User Mode — Isolated)";
+      const rwTxt = isDist ? "1 (Writable Page Table)" : "0 (Read-Only)";
+      ctx.fillStyle = isDist ? "#ef4444" : "#22c55e";
+      ctx.fillText(`[BIT 2] U/S: ${usTxt}   |   [BIT 1] R/W: ${rwTxt}`, marginX + 12, pteY + 29);
+
+      drawExecutionToken(marginX + 14, (isAgg1 ? rowY1 : isAgg2 ? rowY3 : rowY2), "#d97706");
+    }
+
+    function drawExecutionToken(cx, cy, col = "#0284c7") {
+      const r = 12;
+      ctx.fillStyle = col;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 5); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx - 5, cy);
+      ctx.closePath(); ctx.fill();
+    }
 
     function p3Reset() {
-      // Pick an odd row with valid even flanking rows in 2-18
-      const validOddTargets = [3, 5, 7, 9, 11, 13, 15, 17];
+      const validOddTargets = [7, 9, 11, 13, 15, 17, 19];
       p3TargetRow = validOddTargets[Math.floor(Math.random() * validOddTargets.length)];
       p3SandwichA = p3TargetRow - 1;
       p3SandwichB = p3TargetRow + 1;
-      p3Actions = 20;
+      p3Actions = p3MaxActions;
+      p3DoubleHits = 0;
       p3RecentHammers = [];
+      p3RowStates = {};
+      p3DiscoveredFlanks = new Set();
+      p3VictimIdentified = false;
+      p3CellVoltage = 1.20;
       p3AccessListFallen = false;
+      p3LastHammered = null;
 
       updateP3Actions();
       renderShelfMap();
-      document.getElementById('hudFeedback').textContent = "System ready. Use a skip search across even rows (2–18) to detect vibrations!";
-      targetTokenNormX = 0.08;
-      tokenNormY = 0.45;
+      document.getElementById('p3DsCounter').textContent = `Double-Sided Coupling Hits: 0 / ${p3RequiredDS} | Strategy: Stride by 4 (4, 8, 12, 16, 20)`;
+      if (currentPart === 3) {
+        document.getElementById('hudVal2').textContent = "[UNDISCOVERED]";
+        document.getElementById('hudVal2').style.color = "#38bdf8";
+        document.getElementById('hudFeedback').textContent = "Tight 11-Action Refresh Budget! Skip every other even row (4, 8, 12, 16, 20) to find coupling, then alternate BOTH flanking rows 4x!";
+      }
     }
 
     function updateP3Actions() {
+      if (currentPart !== 3) return;
       const el = document.getElementById('hudVal1');
-      el.textContent = `${p3Actions} / 20`;
-      el.style.color = p3Actions > 12 ? '#22c55e' : p3Actions > 4 ? '#f59e0b' : '#ef4444';
+      el.textContent = `${Math.max(0, p3Actions)} / ${p3MaxActions}`;
+      el.style.color = p3Actions > 6 ? '#22c55e' : p3Actions > 2 ? '#f59e0b' : '#ef4444';
     }
 
     function renderShelfMap() {
@@ -1840,72 +2380,130 @@ void probe(char *adrs) {
       container.innerHTML = "";
       for (let r = 1; r <= 20; r++) {
         const cell = document.createElement('div');
-        const isAccessible = (r % 2 === 0);
-        cell.className = 'shelf-cell ' + (isAccessible ? 'shelf-accessible' : 'shelf-locked');
-        cell.textContent = isAccessible ? `R${r}` : `R${r}🔒`;
-        if (p3AccessListFallen && r === p3TargetRow) {
-          cell.className += ' shelf-target';
-          cell.textContent = `R${r}📄`;
+        const isAcc = (r % 2 === 0);
+        cell.className = 'shelf-cell ' + (isAcc ? 'shelf-accessible' : 'shelf-locked');
+        if (isAcc) {
+          cell.style.cursor = "pointer";
+          cell.onclick = () => {
+            document.getElementById('p3RowSelect').value = String(r);
+            document.getElementById('hudFeedback').textContent = `Selected Aggressor Row ${r} (Even). Click 'Activate Wordline (Hammer -1)'!`;
+          };
+          const st = p3RowStates[r];
+          if (st === "double") { cell.style.background = "#dc2626"; cell.textContent = `R${r}⚡`; }
+          else if (st === "flank") { cell.style.background = "#d97706"; cell.textContent = `R${r}~`; }
+          else if (st === "cold") { cell.style.background = "#334155"; cell.style.color = "#94a3b8"; cell.textContent = `R${r}✕`; }
+          else { cell.textContent = `R${r}`; }
+        } else {
+          if (p3AccessListFallen && r === p3TargetRow) {
+            cell.className += ' shelf-target';
+            cell.textContent = `R${r}💥`;
+          } else if (p3VictimIdentified && r === p3TargetRow) {
+            cell.style.background = "#9333ea";
+            cell.style.color = "#fff";
+            cell.textContent = `R${r}🎯`;
+          } else {
+            cell.textContent = `R${r}🔒`;
+          }
         }
         container.appendChild(cell);
       }
     }
 
     function p3HammerRow() {
-      if (p3Actions <= 0) {
-        alert("Out of Actions! Auto-refresh expired and progress wiped!");
+      if (p3Actions <= 0 && !p3AccessListFallen) {
+        alert("Out of Actions! DRAM Auto-Refresh (64ms tREFI) recharged all capacitors.\n\n💡 Strategy Tip: Don't scan linearly (2,4,6,8...) — stride by 4 (4, 8, 12, 16)!");
         p3Reset();
         return;
       }
       p3Actions--;
       updateP3Actions();
-      shelfShake = 15;
-      tokenHop = 15;
 
-      const row = parseInt(document.getElementById('p3RowSelect').value);
+      const row = parseInt(document.getElementById('p3RowSelect').value, 10);
+      const prevRow = p3RecentHammers.length > 0 ? p3RecentHammers[p3RecentHammers.length - 1] : null;
       p3RecentHammers.push(row);
-      if (p3RecentHammers.length > 6) p3RecentHammers.shift();
+      if (p3RecentHammers.length > 8) p3RecentHammers.shift();
+      p3LastHammered = row;
 
-      targetTokenNormX = 0.08;
-
-      // Check Double-Sided Rowhammer
       if (row === p3SandwichA || row === p3SandwichB) {
-        const otherSide = (row === p3SandwichA) ? p3SandwichB : p3SandwichA;
-        const isDoubleSided = p3RecentHammers.includes(otherSide);
+        p3DiscoveredFlanks.add(row);
+        const other = (row === p3SandwichA) ? p3SandwichB : p3SandwichA;
+        if (prevRow === other || (p3DiscoveredFlanks.has(other) && prevRow !== row)) {
+          p3VictimIdentified = true;
+          p3RowStates[p3SandwichA] = "double";
+          p3RowStates[p3SandwichB] = "double";
+          p3DoubleHits++;
+          shelfShake = 20;
 
-        if (isDoubleSided) {
-          document.getElementById('hudVal2').textContent = "VIBRATIONS EXTREME!";
-          document.getElementById('hudVal2').style.color = "#ef4444";
-          // 25% chance to drop
-          if (Math.random() < 0.35 || p3RecentHammers.length >= 4) {
+          const curve = [1.04, 0.80, 0.58, 0.38, 0.18];
+          p3CellVoltage = curve[Math.min(p3DoubleHits, curve.length - 1)];
+
+          if (p3DoubleHits >= p3RequiredDS) {
             p3AccessListFallen = true;
-            renderShelfMap();
-            document.getElementById('hudFeedback').textContent = "💥💥 RACK DISTURBANCE! Papers rustled... THE SECURITY ACCESS LIST 📄 fell to the floor!";
+            p3CellVoltage = 0.18;
+            document.getElementById('hudFeedback').textContent = `💥 VICTIM BIT-FLIPPED on Odd Row ${p3TargetRow}! Click 'Verify PTE Bit-Flip -> Section B'!`;
           } else {
-            document.getElementById('hudFeedback').textContent = `⚡⚡ DOUBLE-SIDED ROWHAMMER ACTIVE on Rows ${p3SandwichA} & ${p3SandwichB}! Heavy vibrations shaking target row!`;
+            const rem = p3RequiredDS - p3DoubleHits;
+            document.getElementById('hudFeedback').textContent = `⚡⚡ DOUBLE-SIDED HIT ${p3DoubleHits}/${p3RequiredDS}! Alternate to Row ${other} (${rem} more alternating hit(s) to flip bit)!`;
           }
         } else {
-          document.getElementById('hudVal2').textContent = "MILD VIBRATION";
-          document.getElementById('hudVal2').style.color = "#f59e0b";
-          document.getElementById('hudFeedback').textContent = `⚡ Single-sided vibration detected near Row ${row}! Shelf rattles, but double-sided hammering from BOTH flanking rows is required!`;
+          p3RowStates[row] = "flank";
+          p3CellVoltage = Math.min(p3CellVoltage, 1.04);
+          const partnerHint = (row === 20) ? "Row 18" : `Row ${Math.max(2, row - 2)} or Row ${Math.min(20, row + 2)}`;
+          document.getElementById('hudFeedback').textContent = (prevRow === row)
+            ? `⚠ Single-sided repeat on Row ${row} is too weak! Alternate with the OTHER flanking row (${partnerHint})!`
+            : `⚡ COUPLING DETECTED NEAR ROW ${row}! Check ${partnerHint} to sandwich the Victim Row!`;
         }
       } else {
-        document.getElementById('hudVal2').textContent = "Dull Thud";
-        document.getElementById('hudVal2').style.color = "#94a3b8";
-        document.getElementById('hudFeedback').textContent = `Row ${row}: A dull thud echoes. Too far away to disturb protected shelves.`;
+        p3RowStates[row] = "cold";
+        document.getElementById('hudFeedback').textContent = `Row ${row}: No capacitive coupling (Cold). Keep striding by 4 (4, 8, 12, 16, 20)!`;
+      }
+
+      document.getElementById('p3DsCounter').textContent = `Double-Sided Coupling Hits: ${Math.min(p3DoubleHits, p3RequiredDS)} / ${p3RequiredDS}`;
+      if (p3DiscoveredFlanks.size > 0) {
+        const pct = Math.round((p3CellVoltage / 1.20) * 100);
+        document.getElementById('hudVal2').textContent = `${p3CellVoltage.toFixed(2)}V (${pct}%)`;
+        document.getElementById('hudVal2').style.color = p3CellVoltage < 0.4 ? "#ef4444" : (p3CellVoltage < 0.9 ? "#f59e0b" : "#22c55e");
+      }
+      renderShelfMap();
+
+      if (p3Actions <= 0 && !p3AccessListFallen) {
+        setTimeout(() => {
+          alert("Out of Actions! DRAM Auto-Refresh (64ms tREFI) restored all capacitors.\n\n💡 Strategy Tip: Stride by 4 (4, 8, 12, 16) to locate coupling in <=4 actions, bracket the partner, then alternate 4 times!");
+          p3Reset();
+        }, 120);
       }
     }
 
     function p3VerifyChef() {
-      p3Actions -= 3;
-      updateP3Actions();
-
       if (p3AccessListFallen) {
-        openVictoryModal();
+        document.getElementById('modalP3VictimRow').value = "";
+        document.getElementById('p3CheckpointModal').style.display = 'flex';
       } else {
-        alert("❌ The Chef checks the shelf: 'The access list is right here where it belongs! Get back to work!' (-3 Actions penalty)");
+        p3Actions -= 3;
+        updateP3Actions();
+        alert("❌ Premature verification! Victim capacitor is still above 0.35V — bit has NOT flipped yet! (-3 Actions penalty)");
         if (p3Actions <= 0) p3Reset();
       }
+    }
+
+    function submitModalP3Checkpoint() {
+      const vRow = parseInt(document.getElementById('modalP3VictimRow').value, 10);
+      const q2 = document.querySelector('input[name="mP3q2"]:checked');
+      const q3 = document.querySelector('input[name="mP3q3"]:checked');
+      if (vRow !== p3TargetRow) {
+        alert(`❌ Question 1 Incorrect! Look at your two flanking Aggressor Rows (${p3SandwichA} & ${p3SandwichB}) — which ODD row sits between them?`);
+        return;
+      }
+      if (!q2 || q2.value !== "B") {
+        alert("❌ Question 2 Incorrect! Bits flip in the UNACCESSED adjacent VICTIM row, not the aggressor rows you hammer.");
+        return;
+      }
+      if (!q3 || q3.value !== "A") {
+        alert("❌ Question 3 Incorrect! Review how Page Table Entry (PTE) spraying turns a bit-flip into Ring 0 arbitrary physical RAM access.");
+        return;
+      }
+      document.getElementById('p3CheckpointModal').style.display = 'none';
+      openVictoryModal();
     }
 
     function checkP3Quiz() {
@@ -1925,11 +2523,9 @@ void probe(char *adrs) {
     function openVictoryModal() {
       document.getElementById('victoryModal').style.display = 'flex';
     }
-
     function closeVictoryModal() {
       document.getElementById('victoryModal').style.display = 'none';
     }
-
     function restartEntireSuite() {
       closeVictoryModal();
       p1Reset();
