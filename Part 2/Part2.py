@@ -6,6 +6,15 @@ import sys
 import subprocess
 import ctypes
 
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+try:
+    from sfx import play_sfx, bind_button_clicks
+except Exception:
+    def play_sfx(*_a, **_kw): pass
+    def bind_button_clicks(*_a, **_kw): pass
+
 def start_bgm(music_path):
     try:
         winmm = ctypes.windll.winmm
@@ -157,6 +166,7 @@ class KitchenPipelineGUI:
         self.music_path = os.path.join(script_dir, "part2_pipeline.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
+        bind_button_clicks(self.root)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- 2. STATUS HUD ---
@@ -373,6 +383,7 @@ class KitchenPipelineGUI:
 
         self.predicted_latency = val
         self.prediction_locked = True
+        play_sfx("lock")
         self.pred_entry.config(state="disabled")
         self.btn_lock_pred.config(state="disabled", text="✔ Prediction Locked", bg="#16a34a")
         self.pred_hud_label.config(text=f"Your Prediction: {val:.1f}s (Testing live!)", fg="#34d399")
@@ -674,6 +685,7 @@ class KitchenPipelineGUI:
 
         # Check halt at writeback
         if self.writeback == halt:
+            play_sfx("success")
             self.completed = True
             self.is_auto = False
             self.status_label.config(text="Pipeline Complete! Complete Section B Verification to unlock Part 3.", fg="#22c55e")
@@ -711,6 +723,7 @@ class KitchenPipelineGUI:
 
                 # Interactive mid-pipeline check on the very first ME access!
                 if not self.mid_checkpoint_passed and not getattr(self, "_skip_interactive_modals", False):
+                    play_sfx("interrupt")
                     self._ask_mid_pipeline_tier_check(addr, access_delay)
 
                 self.active_storage_tier = access_delay
@@ -721,12 +734,15 @@ class KitchenPipelineGUI:
                 if access_delay == 1:
                     self.observed_l1 += 1
                     tier_name = "L1 Hit (1.0s)"
+                    play_sfx("step_l1")
                 elif access_delay == 3:
                     self.observed_l2 += 1
                     tier_name = "L2 Hit (3.0s)"
+                    play_sfx("step_l2")
                 else:
                     self.observed_dram += 1
                     tier_name = "DRAM STALL (5.0s)"
+                    play_sfx("step_dram")
 
                 latency_str = f"{access_delay:.1f}s ({tier_name})"
                 self.stage_events["me"] = f"Addr {addr} -> {tier_name}"

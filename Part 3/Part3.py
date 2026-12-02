@@ -6,6 +6,15 @@ import sys
 import subprocess
 import ctypes
 
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+try:
+    from sfx import play_sfx, bind_button_clicks
+except Exception:
+    def play_sfx(*_a, **_kw): pass
+    def bind_button_clicks(*_a, **_kw): pass
+
 def start_bgm(music_path):
     try:
         winmm = ctypes.windll.winmm
@@ -109,6 +118,7 @@ class RowhammerKitchenGUI:
         self.music_path = os.path.join(script_dir, "part3_rowhammer.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
+        bind_button_clicks(self.root)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- 2. STATUS HUD ---
@@ -471,6 +481,7 @@ class RowhammerKitchenGUI:
                 self.cell_voltage = voltage_curve[idx]
 
                 if self.double_sided_hits >= self.required_ds_hits:
+                    play_sfx("bitflip")
                     self.access_list_fallen = True
                     self.cell_voltage = 0.18
                     self.status_label.config(
@@ -482,6 +493,7 @@ class RowhammerKitchenGUI:
                         fg="#22c55e"
                     )
                 else:
+                    play_sfx("hammer_double")
                     remaining_hits = self.required_ds_hits - self.double_sided_hits
                     self.status_label.config(
                         text=f"⚡⚡ DOUBLE-SIDED HIT {self.double_sided_hits}/{self.required_ds_hits}! Alternate to Row {other_side} ({remaining_hits} more alternating hit(s) to flip bit)!",
@@ -493,6 +505,7 @@ class RowhammerKitchenGUI:
                     )
             else:
                 # Single-sided hit (same row repeated or first flank discovered) -> CANNOT flip bits alone!
+                play_sfx("hammer_flank")
                 self.probed_row_states[row_chosen] = "flank"
                 self.cell_voltage = min(self.cell_voltage, 1.04)
                 partner_hint = f"Row {row_chosen - 2}" if row_chosen == 20 else f"Row {max(2, row_chosen - 2)} or Row {min(20, row_chosen + 2)}"
@@ -511,6 +524,7 @@ class RowhammerKitchenGUI:
                     fg="#facc15"
                 )
         else:
+            play_sfx("hammer_cold")
             self.probed_row_states[row_chosen] = "cold"
             self.status_label.config(
                 text=f"Row {row_chosen}: No capacitive coupling detected (Cold). Keep striding by 4 (e.g., 4, 8, 12, 16)!",

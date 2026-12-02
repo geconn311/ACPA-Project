@@ -537,7 +537,8 @@
     </div>
 
     <div class="audio-controls">
-      <button class="audio-btn" id="audioToggleBtn" onclick="toggleAudio()" title="Toggle scenario-matched procedural soundtrack">🔇 Audio: OFF</button>
+      <button class="audio-btn" id="audioToggleBtn" onclick="toggleAudio()" title="Toggle scenario-matched procedural soundtrack">🔇 Music: OFF</button>
+      <button class="audio-btn" id="sfxToggleBtn" onclick="toggleSfx()" style="background:#0f766e;" title="Toggle button and hardware sound effects">🔔 SFX: ON</button>
       <input type="range" class="audio-vol" id="audioVolume" min="0" max="1" step="0.05" value="0.25" oninput="setVolume(this.value)" title="Volume">
       <button class="audio-btn" style="background:#334155;" onclick="resetAllProgress()" title="Reset all unlocks">↺ Reset Lab</button>
     </div>
@@ -1000,9 +1001,11 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     // SCENARIO-MATCHED PROCEDURAL WEB AUDIO ENGINE (PARTS 1–4 + VICTORY)
     // ==============================================================
     const audioBtn = document.getElementById('audioToggleBtn');
+    const sfxBtn = document.getElementById('sfxToggleBtn');
     let isPlaying = false;
+    let sfxEnabled = true;
     let audioVol = 0.25;
-    let audioCtx = null, masterGain = null, audioTimer = null, audioStep = 0, audioScenario = 1;
+    let audioCtx = null, masterGain = null, sfxGain = null, audioTimer = null, audioStep = 0, audioScenario = 1;
 
     const SCENARIO_THEMES = {
       1: {
@@ -1114,22 +1117,195 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       }
     }
 
-    function toggleAudio() {
+    function ensureAudioCtx() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
+      if (!Ctx) return false;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.setValueAtTime(Math.min(1.0, audioVol * 1.9 + 0.12), audioCtx.currentTime);
+        sfxGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return true;
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      if (sfxBtn) {
+        sfxBtn.textContent = sfxEnabled ? '🔔 SFX: ON' : '🔕 SFX: OFF';
+        sfxBtn.style.background = sfxEnabled ? '#0f766e' : '#475569';
+      }
+      if (sfxEnabled) playSfx('click');
+    }
+
+    function sfxOsc(f1, f2, dur, type = 'sine', gain = 0.22, delay = 0) {
+      if (!audioCtx || !sfxGain) return;
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t0);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gain, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(sfxGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    function sfxNoise(dur, cutoffHz = 1200, gain = 0.18, delay = 0) {
+      if (!audioCtx || !sfxGain || !audioCtx.createBuffer) return;
+      const t0 = audioCtx.currentTime + delay;
+      const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filt = audioCtx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(cutoffHz, t0);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(180, cutoffHz * 0.25), t0 + dur);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(gain, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filt);
+      filt.connect(g);
+      g.connect(sfxGain);
+      src.start(t0);
+    }
+
+    function playSfx(kind, arg = 0) {
+      if (!sfxEnabled || !ensureAudioCtx()) return;
+      switch (kind) {
+        case 'click':
+          sfxOsc(880, 520, 0.038, 'triangle', 0.14);
+          break;
+        case 'cell':
+          sfxOsc(660, 920, 0.045, 'sine', 0.15);
+          break;
+        case 'tab':
+          sfxOsc(440, 660, 0.07, 'sine', 0.14);
+          break;
+        case 'locked':
+          sfxOsc(190, 150, 0.08, 'sawtooth', 0.16, 0);
+          sfxOsc(160, 130, 0.10, 'sawtooth', 0.16, 0.09);
+          break;
+        case 'error':
+          sfxOsc(310, 210, 0.12, 'sawtooth', 0.18, 0);
+          sfxOsc(210, 135, 0.18, 'sawtooth', 0.18, 0.11);
+          break;
+        case 'success':
+          sfxOsc(523.25, 523.25, 0.11, 'triangle', 0.20, 0);
+          sfxOsc(659.25, 659.25, 0.12, 'triangle', 0.20, 0.09);
+          sfxOsc(783.99, 783.99, 0.14, 'triangle', 0.22, 0.18);
+          sfxOsc(1046.5, 1046.5, 0.26, 'sine', 0.22, 0.27);
+          break;
+        case 'victory':
+          [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, idx) =>
+            sfxOsc(f, f, idx === 4 ? 0.45 : 0.13, 'triangle', 0.22, idx * 0.09)
+          );
+          break;
+        // Part 1: Flush+Reload SFX
+        case 'flush':
+          sfxNoise(0.24, 2400, 0.20, 0);
+          sfxOsc(980, 220, 0.22, 'sine', 0.16, 0);
+          break;
+        case 'victim':
+          sfxOsc(420, 640, 0.06, 'square', 0.11, 0);
+          sfxOsc(640, 860, 0.06, 'square', 0.11, 0.065);
+          sfxOsc(560, 740, 0.08, 'triangle', 0.13, 0.13);
+          break;
+        case 'hit':
+          sfxOsc(1180, 1560, 0.09, 'sine', 0.22, 0);
+          sfxOsc(1560, 1760, 0.12, 'triangle', 0.15, 0.05);
+          break;
+        case 'miss':
+          sfxOsc(220, 115, 0.22, 'sawtooth', 0.18, 0);
+          break;
+        // Part 2: RISC Pipeline SFX
+        case 'lock':
+          sfxOsc(480, 720, 0.06, 'square', 0.15, 0);
+          sfxOsc(720, 960, 0.09, 'triangle', 0.18, 0.06);
+          break;
+        case 'step':
+          if (arg === 5) {
+            sfxOsc(180, 110, 0.26, 'sawtooth', 0.20, 0);
+            sfxOsc(140, 95, 0.22, 'square', 0.12, 0.08);
+          } else if (arg === 3) {
+            sfxOsc(520, 440, 0.13, 'triangle', 0.18, 0);
+          } else if (arg === 1) {
+            sfxOsc(940, 1240, 0.08, 'sine', 0.19, 0);
+          } else {
+            sfxOsc(760, 620, 0.045, 'triangle', 0.14, 0);
+          }
+          break;
+        case 'interrupt':
+          sfxOsc(740, 980, 0.09, 'square', 0.16, 0);
+          sfxOsc(980, 1320, 0.14, 'square', 0.16, 0.10);
+          break;
+        // Part 3: DDR4 Rowhammer SFX
+        case 'hammer_cold':
+          sfxOsc(260, 150, 0.07, 'triangle', 0.16, 0);
+          break;
+        case 'hammer_flank':
+          sfxNoise(0.10, 3200, 0.18, 0);
+          sfxOsc(540, 880, 0.12, 'sawtooth', 0.17, 0);
+          break;
+        case 'hammer_double': {
+          const boost = 1 + Math.min(4, arg) * 0.14;
+          sfxOsc(145 * boost, 75, 0.18, 'sawtooth', 0.24, 0);
+          sfxNoise(0.14, 2000 * boost, 0.22, 0.02);
+          sfxOsc(520 * boost, 780 * boost, 0.14, 'square', 0.16, 0.05);
+          break;
+        }
+        case 'bitflip':
+          sfxNoise(0.28, 3600, 0.25, 0);
+          sfxOsc(240, 1320, 0.22, 'sawtooth', 0.22, 0);
+          sfxOsc(880, 1760, 0.28, 'triangle', 0.20, 0.14);
+          break;
+        // Part 4: Spectre v1 SFX
+        case 'train': {
+          const base = 420 + Math.min(3, arg) * 140;
+          sfxOsc(base, base + 120, 0.085, 'triangle', 0.18, 0);
+          break;
+        }
+        case 'speculate':
+          sfxOsc(360, 1480, 0.14, 'sine', 0.20, 0);
+          sfxOsc(1480, 290, 0.20, 'triangle', 0.18, 0.13);
+          sfxNoise(0.10, 2800, 0.14, 0.12);
+          break;
+        case 'sweep':
+          [520, 660, 820, 1020].forEach((f, idx) => sfxOsc(f, f * 1.05, 0.045, 'sine', 0.12, idx * 0.035));
+          sfxOsc(1320, 1760, 0.16, 'triangle', 0.22, 0.15);
+          break;
+      }
+    }
+
+    // Automatic crisp micro-click on every unlocked UI button
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn || btn.disabled || btn.classList.contains('locked')) return;
+        if (btn.id === 'sfxToggleBtn') return;
+        playSfx('click');
+      });
+    }
+
+    function toggleAudio() {
+      if (!ensureAudioCtx()) return;
       if (isPlaying) {
         isPlaying = false;
         if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
-        audioBtn.textContent = '🔇 Audio: OFF';
+        audioBtn.textContent = '🔇 Music: OFF';
         audioBtn.style.background = '#475569';
       } else {
-        if (!audioCtx) {
-          audioCtx = new Ctx();
-          masterGain = audioCtx.createGain();
-          masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
-          masterGain.connect(audioCtx.destination);
-        }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
         isPlaying = true;
         audioStep = 0;
         restartAudioLoop();
@@ -1139,6 +1315,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     function setVolume(val) {
       audioVol = parseFloat(val);
       if (masterGain && audioCtx) masterGain.gain.setValueAtTime(audioVol, audioCtx.currentTime);
+      if (sfxGain && audioCtx) sfxGain.gain.setValueAtTime(Math.min(1.0, audioVol * 1.9 + 0.12), audioCtx.currentTime);
     }
 
     // ==============================================================
@@ -1217,22 +1394,27 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function trySwitchPart(partNum) {
       if (!isPartUnlocked(partNum)) {
+        playSfx('locked');
         alert(`🔒 Part ${partNum} is locked!\n\nComplete Part ${partNum - 1} (both Section A and the Section B Exam) to unlock Part ${partNum}.`);
         return;
       }
+      playSfx('tab');
       switchPart(partNum, 'A');
     }
 
     function trySwitchSection(sec) {
       if (sec === 'B' && !isSecBUnlocked(currentPart)) {
+        playSfx('locked');
         alert(`🔒 Part ${currentPart} Section B is locked!\n\nComplete Part ${currentPart} Section A (Live Hardware Lab) first to unlock Section B.`);
         return;
       }
+      playSfx('tab');
       switchSection(sec);
     }
 
     function tryOpenVictory() {
       if (!progress.p4B) {
+        playSfx('locked');
         alert("🔒 Complete all 4 parts (Sections A & B) to earn your Silicon Breach Certification!");
         return;
       }
@@ -1333,6 +1515,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         if (mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
           document.getElementById('p1ProbeInput').value = addrStr;
           const a = parseInt(addrStr, 10);
+          playSfx('cell');
           document.getElementById('hudFeedback').textContent = `Selected T-table line ${a} (0x${a.toString(16).padStart(2,'0')}) — Click 'Time Access (rdtsc)'!`;
           break;
         }
@@ -1544,6 +1727,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       p1CacheLines = []; p1ProbedResults = {}; p1CacheFlushed = true; p1VictimTriggered = false;
       p1LastProbe = { addr: null, hit: null, cycles: null, reloaded: false };
       updateP1HitsHud();
+      playSfx('flush');
       let s = 0;
       const sw = setInterval(() => { p1FlushSweepSet = s++; if (s > 4) { clearInterval(sw); p1FlushSweepSet = -1; } }, 55);
       document.getElementById('hudFeedback').textContent = "clflush complete: Evicted all 20 shared 64B lines across L1/L2/L3 -> DRAM [V=0]. Trigger Victim TLS Sign!";
@@ -1554,6 +1738,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     function p1TriggerVictim() {
       p1Secret.forEach(item => { if (!p1CacheLines.includes(item)) p1CacheLines.push(item); });
       p1VictimTriggered = true;
+      playSfx('victim');
       targetTokenNormX = 0.82; setTimeout(() => { targetTokenNormX = 0.16; }, 350);
       document.getElementById('hudFeedback').textContent = !p1CacheFlushed
         ? "⚠ WARNING: Triggered victim WITHOUT flushing first! Stale OS lines cause false-positive hits!"
@@ -1561,7 +1746,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     }
 
     function p1Probe() {
-      if (p1Budget <= 0) { alert("Probe budget depleted (19/19). Cache monitor reset round!"); p1Reset(); return; }
+      if (p1Budget <= 0) { playSfx('error'); alert("Probe budget depleted (19/19). Cache monitor reset round!"); p1Reset(); return; }
       const addr = parseInt(document.getElementById('p1ProbeInput').value, 10);
       if (isNaN(addr) || addr < 0 || addr > 19) return;
       p1Budget--; updateP1Budget();
@@ -1569,6 +1754,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
       if (p1CacheLines.includes(addr)) {
         tokenHop = 18;
+        playSfx('hit');
         const cycles = Math.floor(52 + Math.random() * 24);
         p1LastProbe = { addr, hit: true, cycles, reloaded: wasMissed };
         if (!wasMissed) p1ProbedResults[addr] = { hit: true, cycles };
@@ -1579,6 +1765,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
           : `Probed ${addr} (0x${addr.toString(16).padStart(2,'0')}): FAST L1 HIT (${cycles} cyc) — Victim accessed this T-table line!`;
       } else {
         targetTokenNormX = 0.82; setTimeout(() => { targetTokenNormX = 0.16; }, 420);
+        playSfx('miss');
         const cycles = Math.floor(260 + Math.random() * 60);
         p1LastProbe = { addr, hit: false, cycles, reloaded: false };
         p1ProbedResults[addr] = { hit: false, cycles };
@@ -1594,13 +1781,15 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const val = document.getElementById('p1GuessInput').value.trim();
       const nums = [...new Set(val.replace(/,/g, ' ').split(/\s+/).map(x => parseInt(x, 10)).filter(x => !isNaN(x)))].sort((a,b)=>a-b);
       const sec = [...p1Secret].sort((a,b)=>a-b);
-      if (nums.length !== 6) { alert(`Please enter 6 unique indices (0–19); you entered ${nums.length}.`); return; }
+      if (nums.length !== 6) { playSfx('error'); alert(`Please enter 6 unique indices (0–19); you entered ${nums.length}.`); return; }
       if (JSON.stringify(nums) === JSON.stringify(sec)) {
         progress.p1A = true;
         saveProgress();
+        playSfx('success');
         alert("🎉 Part 1 Section A Cleared!\n\nSection B (Hardware Deep Dive & Exam) is now UNLOCKED. Complete Section B to unlock Part 2!");
         switchSection('B');
       } else {
+        playSfx('error');
         alert("❌ Incorrect T-table footprint! Flush first (clflush), trigger victim TLS sign, and record all first-probe hits (<80 cycles).");
       }
     }
@@ -1609,10 +1798,11 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const q1 = document.querySelector('input[name="secB_p1_q1"]:checked');
       const q2 = document.querySelector('input[name="secB_p1_q2"]:checked');
       const fb = document.getElementById('p1SecBFeedback');
-      if (!q1 || q1.value !== "B") { fb.textContent = "❌ Q1 incorrect: Review how shared libraries & KSM map processes to the same physical DRAM frame."; fb.style.color = "#ef4444"; return; }
-      if (!q2 || q2.value !== "B") { fb.textContent = "❌ Q2 incorrect: Probing a miss loads the line from DRAM into L1 cache!"; fb.style.color = "#ef4444"; return; }
+      if (!q1 || q1.value !== "B") { playSfx('error'); fb.textContent = "❌ Q1 incorrect: Review how shared libraries & KSM map processes to the same physical DRAM frame."; fb.style.color = "#ef4444"; return; }
+      if (!q2 || q2.value !== "B") { playSfx('error'); fb.textContent = "❌ Q2 incorrect: Probing a miss loads the line from DRAM into L1 cache!"; fb.style.color = "#ef4444"; return; }
       progress.p1B = true;
       saveProgress();
+      playSfx('success');
       fb.textContent = "✅ Part 1 Complete! Unlocking Part 2 (5-Stage RISC CPU Pipeline)...";
       fb.style.color = "#22c55e";
       setTimeout(() => switchPart(2, 'A'), 700);
@@ -1765,8 +1955,9 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function p2LockPrediction() {
       const val = parseFloat(document.getElementById('p2PredInput').value);
-      if (isNaN(val) || val < 0) { alert("Enter a valid non-negative prediction (cycles) to unlock CPU stepping!"); return; }
+      if (isNaN(val) || val < 0) { playSfx('error'); alert("Enter a valid non-negative prediction (cycles) to unlock CPU stepping!"); return; }
       p2PredVal = val; p2PredLocked = true;
+      playSfx('lock');
       document.getElementById('p2PredInput').disabled = true;
       const btn = document.getElementById('btnP2LockPred');
       btn.disabled = true; btn.textContent = "✔ Locked"; btn.className = "action-btn btn-green";
@@ -1802,10 +1993,12 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       if (!sel) return;
       if (parseInt(sel.value, 10) === p2PendingMeDelay) {
         p2MidCheckPassed = true;
+        playSfx('success');
         document.getElementById('p2MeInterruptModal').style.display = 'none';
         alert(`✔ Correct! Address ${p2PendingMeAddr} hits that tier (${p2PendingMeDelay} cyc stall). Auto Run is now unlocked!`);
         p2FinishStep();
       } else {
+        playSfx('error');
         alert(`❌ Check the cache address map on the bottom of the canvas for Address ${p2PendingMeAddr}!`);
       }
     }
@@ -1819,6 +2012,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       if (!p2MidCheckPassed && p2Stages.me.startsWith("lw ")) {
         const addr = parseInt(p2Stages.me.split(" ")[2], 10);
         p2PendingMeAddr = addr; p2PendingMeDelay = p2TierOf(addr);
+        playSfx('interrupt');
         document.getElementById('p2MeInterruptPrompt').innerHTML =
           `<code>${p2Stages.me}</code> entered the emphasized <strong>ME (Memory Access)</strong> stage! Which storage tier services <strong>Address ${addr}</strong>?`;
         document.getElementById('p2MeInterruptModal').style.display = 'flex';
@@ -1851,6 +2045,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       if (p2Stages.de !== "nop" && p2Stages.de !== "halt") p2Events.de = `Dec ${p2Stages.de.split(" ")[0]}`;
       if (p2Stages.if !== "nop" && p2Stages.if !== "halt") p2Events.if = p2Stages.if;
       p2AnimProgress = 0.0;
+      playSfx('step', p2ActiveTier || 0);
 
       p2Stages.wb = p2Stages.me; p2Stages.me = p2Stages.ex; p2Stages.ex = p2Stages.de; p2Stages.de = p2Stages.if;
       p2Stages.if = p2PC < p2Program.length ? p2Program[p2PC++].text : "halt";
@@ -1880,6 +2075,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       document.getElementById('btnP2Auto').disabled = true;
       progress.p2A = true;
       saveProgress();
+      playSfx('success');
       updateP2UI("Pipeline Halted! Part 2 Section B is now UNLOCKED.");
       setTimeout(() => {
         alert("🎉 Part 2 Section A Complete!\n\nSection B (Memory Wall Analysis & Exam) is now UNLOCKED. Complete Section B to unlock Part 3!");
@@ -1916,15 +2112,16 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const q2 = document.querySelector('input[name="secB_p2_q2"]:checked');
       const fb = document.getElementById('p2SecBFeedback');
       if (l1 !== p2Expected.l1 || l2 !== p2Expected.l2 || dr !== p2Expected.dram) {
-        fb.textContent = "❌ Tier counts wrong! Count L1={1,5,8,12}, L2={3,7,10,16}, DRAM=others (remember `add` doesn't access memory)."; fb.style.color = "#ef4444"; return;
+        playSfx('error'); fb.textContent = "❌ Tier counts wrong! Count L1={1,5,8,12}, L2={3,7,10,16}, DRAM=others (remember `add` doesn't access memory)."; fb.style.color = "#ef4444"; return;
       }
       if (Math.abs(tot - p2Expected.total) > 0.1) {
-        fb.textContent = "❌ Total cycles wrong! Compute (2×1) + (1×3) + (2×5)."; fb.style.color = "#ef4444"; return;
+        playSfx('error'); fb.textContent = "❌ Total cycles wrong! Compute (2×1) + (1×3) + (2×5)."; fb.style.color = "#ef4444"; return;
       }
       if (!q2 || q2.value !== "A") {
-        fb.textContent = "❌ Q2 wrong! Consider on-chip ALU registers vs. off-chip DRAM Memory Wall."; fb.style.color = "#ef4444"; return;
+        playSfx('error'); fb.textContent = "❌ Q2 wrong! Consider on-chip ALU registers vs. off-chip DRAM Memory Wall."; fb.style.color = "#ef4444"; return;
       }
       progress.p2B = true; saveProgress();
+      playSfx('success');
       fb.textContent = "✅ Part 2 Complete! Unlocking Part 3 (DDR4 Double-Sided Rowhammer)..."; fb.style.color = "#22c55e";
       setTimeout(() => switchPart(3, 'A'), 700);
     }
@@ -2045,6 +2242,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         if (isEven) {
           d.onclick = () => {
             document.getElementById('p3RowSelect').value = String(r);
+            playSfx('cell');
             document.getElementById('hudFeedback').textContent = `Selected Aggressor Row ${r} (Even). Click 'Activate Wordline (-1)'!`;
           };
           const st = p3RowStates[r];
@@ -2079,12 +2277,15 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
           p3CellVoltage = curve[Math.min(p3DoubleHits, curve.length - 1)];
           if (p3DoubleHits >= p3RequiredDS) {
             p3PteFlipped = true; p3CellVoltage = 0.18;
+            playSfx('bitflip');
             document.getElementById('hudFeedback').textContent = `💥 PTE BIT-FLIPPED on Odd Victim Row ${p3TargetRow}! Click 'Verify Ring 0 PTE Flip'!`;
           } else {
+            playSfx('hammer_double', p3DoubleHits);
             document.getElementById('hudFeedback').textContent = `⚡⚡ DOUBLE-SIDED HIT ${p3DoubleHits}/${p3RequiredDS}! Alternate to Row ${other} (${p3RequiredDS - p3DoubleHits} left)!`;
           }
         } else {
           p3RowStates[row] = "flank"; p3CellVoltage = Math.min(p3CellVoltage, 1.04);
+          playSfx('hammer_flank');
           const hint = row === 20 ? "Row 18" : `Row ${Math.max(2,row-2)} or Row ${Math.min(20,row+2)}`;
           document.getElementById('hudFeedback').textContent = prev === row
             ? `⚠ Single-sided repeat on Row ${row} cannot flip bits! Alternate with ${hint}!`
@@ -2092,6 +2293,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         }
       } else {
         p3RowStates[row] = "cold";
+        playSfx('hammer_cold');
         document.getElementById('hudFeedback').textContent = `Row ${row}: Cold (no crosstalk). Keep striding by 4 (4, 8, 12, 16, 20)!`;
       }
       document.getElementById('p3DsCounter').textContent = `Double-Sided Hits: ${Math.min(p3DoubleHits, p3RequiredDS)} / ${p3RequiredDS}`;
@@ -2108,10 +2310,12 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
     function p3VerifyPte() {
       if (p3PteFlipped) {
         progress.p3A = true; saveProgress();
+        playSfx('success');
         alert(`🎉 Part 3 Section A Cleared! Victim Row ${p3TargetRow} PTE flipped to Ring 0.\n\nSection B is now UNLOCKED — complete it to unlock Part 4 (Spectre v1)!`);
         switchSection('B');
       } else {
         p3Actions -= 3; updateP3Actions();
+        playSfx('error');
         alert("❌ Premature check! Victim capacitor is still above 0.35V — complete 4 alternating double-sided hits first! (-3 Actions)");
         if (p3Actions <= 0) p3Reset();
       }
@@ -2122,10 +2326,11 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const q2 = document.querySelector('input[name="secB_p3_q2"]:checked');
       const q3 = document.querySelector('input[name="secB_p3_q3"]:checked');
       const fb = document.getElementById('p3SecBFeedback');
-      if (vRow !== p3TargetRow) { fb.textContent = `❌ Q1 wrong: Which odd row sits between Aggressors ${p3SandwichA} & ${p3SandwichB}?`; fb.style.color = "#ef4444"; return; }
-      if (!q2 || q2.value !== "B") { fb.textContent = "❌ Q2 wrong: Bits flip in the UNACCESSED adjacent Victim Row, not your Aggressor rows!"; fb.style.color = "#ef4444"; return; }
-      if (!q3 || q3.value !== "A") { fb.textContent = "❌ Q3 wrong: Review the Google Project Zero PTE spraying exploit above."; fb.style.color = "#ef4444"; return; }
+      if (vRow !== p3TargetRow) { playSfx('error'); fb.textContent = `❌ Q1 wrong: Which odd row sits between Aggressors ${p3SandwichA} & ${p3SandwichB}?`; fb.style.color = "#ef4444"; return; }
+      if (!q2 || q2.value !== "B") { playSfx('error'); fb.textContent = "❌ Q2 wrong: Bits flip in the UNACCESSED adjacent Victim Row, not your Aggressor rows!"; fb.style.color = "#ef4444"; return; }
+      if (!q3 || q3.value !== "A") { playSfx('error'); fb.textContent = "❌ Q3 wrong: Review the Google Project Zero PTE spraying exploit above."; fb.style.color = "#ef4444"; return; }
       progress.p3B = true; saveProgress();
+      playSfx('success');
       fb.textContent = "✅ Part 3 Complete! Unlocking Part 4 (Spectre v1 Speculative Execution)..."; fb.style.color = "#22c55e";
       setTimeout(() => switchPart(4, 'A'), 700);
     }
@@ -2276,6 +2481,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function p4TrainBht() {
       p4BhtState = Math.min(3, p4BhtState + 1);
+      playSfx('train', p4BhtState);
       p4SpecState = p4BhtState === 3 ? "BHT Poisoned (11)!" : `Training BHT (${p4BhtState}/3)`;
       updateP4Hud();
       document.getElementById('hudFeedback').textContent = p4BhtState === 3
@@ -2285,6 +2491,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function p4FlushProbe() {
       p4Flushed = true; p4SpecLeakedNibble = null; p4SweepResults = null;
+      playSfx('flush');
       p4SpecState = "arr_size Evicted (Ready)";
       updateP4Hud();
       document.getElementById('hudFeedback').textContent = "✅ Evicted array1_size & probe_array[0..15] via clflush! Next: Step 3 — Fire Speculative OOB Read!";
@@ -2292,15 +2499,18 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function p4TriggerSpeculative() {
       if (p4BhtState < 3) {
+        playSfx('error');
         alert("⚠ BHT is not trained to '11 (STRONGLY TAKEN)' yet! Click '1. Train BHT' until it reaches 11.");
         return;
       }
       if (!p4Flushed) {
+        playSfx('error');
         alert("⚠ array1_size is still cached in L1! The bounds check resolved immediately with NO speculative window. Run Step 2 (Flush) first!");
         return;
       }
       p4SpecLeakedNibble = p4SecretNibbles[p4SelectedByte];
       p4BhtState = 2; // Misprediction decrements 2-bit saturating counter from 11 -> 10!
+      playSfx('speculate');
       p4SpecState = "Rolled Back (L1 Footprint Live!)";
       updateP4Hud();
       document.getElementById('hudFeedback').textContent = `⚡ Transient execution read Byte ${p4SelectedByte} & cached probe_array[secret*64], then rolled back registers! Run Step 4 (Reload Sweep)!`;
@@ -2308,6 +2518,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
 
     function p4ReloadSweep() {
       if (p4SpecLeakedNibble === null) {
+        playSfx('error');
         alert("⚠ No transient L1 cache footprint present! Complete Steps 1 -> 2 -> 3 first.");
         return;
       }
@@ -2315,6 +2526,7 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
         i === p4SpecLeakedNibble ? Math.floor(48 + Math.random() * 20) : Math.floor(255 + Math.random() * 55)
       );
       p4Recovered[p4SelectedByte] = p4SpecLeakedNibble;
+      playSfx('sweep');
       const hex = p4SpecLeakedNibble.toString(16).toUpperCase();
       p4SpecState = `Byte ${p4SelectedByte} = 0x${hex}!`;
       updateP4Hud();
@@ -2329,9 +2541,11 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const expected = p4SecretNibbles.map(v => v.toString(16).toUpperCase()).join('');
       if (guess === expected) {
         progress.p4A = true; saveProgress();
+        playSfx('success');
         alert(`🎉 Part 4 Section A Cleared! Exfiltrated Kernel Secret Key: 0x${expected}.\n\nFinal Section B Exam is now UNLOCKED!`);
         switchSection('B');
       } else {
+        playSfx('error');
         alert("❌ Incorrect 4-nibble hex key! Exfiltrate Bytes 0, 1, 2, and 3 via the 4-step Spectre loop and enter all 4 hex characters.");
       }
     }
@@ -2340,14 +2554,15 @@ if (x &lt; array1_size) {                // Slow if array1_size was evicted via 
       const q1 = document.querySelector('input[name="secB_p4_q1"]:checked');
       const q2 = document.querySelector('input[name="secB_p4_q2"]:checked');
       const fb = document.getElementById('p4SecBFeedback');
-      if (!q1 || q1.value !== "B") { fb.textContent = "❌ Q1 wrong: Architectural rollback does NOT erase microarchitectural L1 cache state!"; fb.style.color = "#ef4444"; return; }
-      if (!q2 || q2.value !== "A") { fb.textContent = "❌ Q2 wrong: Speculation barriers (lfence) and branchless index masking mitigate Spectre v1."; fb.style.color = "#ef4444"; return; }
+      if (!q1 || q1.value !== "B") { playSfx('error'); fb.textContent = "❌ Q1 wrong: Architectural rollback does NOT erase microarchitectural L1 cache state!"; fb.style.color = "#ef4444"; return; }
+      if (!q2 || q2.value !== "A") { playSfx('error'); fb.textContent = "❌ Q2 wrong: Speculation barriers (lfence) and branchless index masking mitigate Spectre v1."; fb.style.color = "#ef4444"; return; }
       progress.p4B = true; saveProgress();
+      playSfx('victory');
       fb.textContent = "🏆 ALL 4 LABS MASTERED! Opening Silicon Breach Certification..."; fb.style.color = "#22c55e";
       setTimeout(openVictoryModal, 500);
     }
 
-    function openVictoryModal() { document.getElementById('victoryModal').style.display = 'flex'; setAudioScenario(5); }
+    function openVictoryModal() { document.getElementById('victoryModal').style.display = 'flex'; setAudioScenario(5); playSfx('victory'); }
     function closeVictoryModal() { document.getElementById('victoryModal').style.display = 'none'; }
 
     // ==============================================================

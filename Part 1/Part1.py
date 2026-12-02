@@ -7,6 +7,15 @@ import sys
 import subprocess
 import ctypes
 
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+try:
+    from sfx import play_sfx, bind_button_clicks
+except Exception:
+    def play_sfx(*_a, **_kw): pass
+    def bind_button_clicks(*_a, **_kw): pass
+
 def start_bgm(music_path):
     try:
         winmm = ctypes.windll.winmm
@@ -124,6 +133,7 @@ class InteractiveKitchen:
         self.music_path = os.path.join(script_dir, "part1_sidechannel.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
+        bind_button_clicks(self.root)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- 2. STATUS HUD ---
@@ -509,6 +519,7 @@ class InteractiveKitchen:
 
     def flush_cache(self):
         """Phase 1: Execute clflush sweep across all L1/L2/L3 sets -> DRAM [V=0]."""
+        play_sfx("flush")
         self._set_ui_state("disabled")
         self.prep_counter.clear()
         self.probed_results.clear()
@@ -535,6 +546,7 @@ class InteractiveKitchen:
 
     def trigger_victim(self):
         """Phase 2: Victim loads its 6 secret addresses into L1 Data Cache (kept hidden until probed)."""
+        play_sfx("victim")
         self._set_ui_state("disabled")
         for item in self.secret_ingredients:
             if item not in self.prep_counter:
@@ -617,6 +629,7 @@ class InteractiveKitchen:
         is_hit = ingredient_id in self.prep_counter
 
         if is_hit:
+            play_sfx("hit")
             cycles = random.randint(52, 76)
             self.last_probe_info = {"addr": ingredient_id, "hit": True, "cycles": cycles, "reloaded": was_previously_missed}
             if not was_previously_missed:
@@ -646,6 +659,7 @@ class InteractiveKitchen:
 
             self.timer_label.config(text=f"RDTSC: {cycles} cycles - FAST L1 CACHE HIT", fg="#22c55e")
         else:
+            play_sfx("miss")
             cycles = random.randint(260, 320)
             self.last_probe_info = {"addr": ingredient_id, "hit": False, "cycles": cycles, "reloaded": False}
             self.probed_results[ingredient_id] = {"hit": False, "cycles": cycles, "reloaded": False}
@@ -693,6 +707,7 @@ class InteractiveKitchen:
 
         secret = sorted(self.secret_ingredients)
         if user_guess == secret:
+            play_sfx("success")
             self.btn_tech.config(state="normal", text="🔬 Section B: Tech Deep Dive", bg="#9333ea", fg="white")
             self.status_label.config(text="SECTION A CLEARED! Section B is now UNLOCKED — complete the Hardware Exam to unlock Part 2.", fg="#22c55e")
             self.show_section_b_checkpoint(secret)

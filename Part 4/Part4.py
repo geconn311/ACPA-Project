@@ -2,7 +2,17 @@ import tkinter as tk
 from tkinter import messagebox
 import random
 import os
+import sys
 import ctypes
+
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+try:
+    from sfx import play_sfx, bind_button_clicks
+except Exception:
+    def play_sfx(*_a, **_kw): pass
+    def bind_button_clicks(*_a, **_kw): pass
 
 def start_bgm(music_path):
     try:
@@ -49,6 +59,7 @@ class SpectreV1LabGUI:
         self.music_path = os.path.join(script_dir, "part4_spectre.wav")
         if os.path.exists(self.music_path):
             start_bgm(self.music_path)
+        bind_button_clicks(self.root)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
         # --- MAIN TWO-COLUMN LAYOUT: LEFT INSTRUCTIONS SIDEBAR + RIGHT WORKSPACE ---
@@ -273,6 +284,7 @@ class SpectreV1LabGUI:
 
     def train_bht(self):
         self.bht_state = min(3, self.bht_state + 1)
+        play_sfx("train")
         self.rob_state = "BHT Poisoned (11)!" if self.bht_state == 3 else f"Training BHT ({self.bht_state}/3)"
         self.status_label.config(
             text="✅ BHT saturated at 11 (STRONGLY TAKEN)! Next: Step 2 — Flush arr_size & probe_array[0..15]!" if self.bht_state == 3
@@ -283,6 +295,7 @@ class SpectreV1LabGUI:
 
     def flush_probe(self):
         self.flushed = True
+        play_sfx("flush")
         self.spec_leaked_nibble = None
         self.sweep_results = None
         self.rob_state = "arr_size Evicted (Ready)"
@@ -291,11 +304,14 @@ class SpectreV1LabGUI:
 
     def trigger_speculative(self):
         if self.bht_state < 3:
+            play_sfx("error")
             messagebox.showwarning("BHT Not Trained", "Train the 2-bit BHT predictor until it reaches 11 (STRONGLY TAKEN) first!")
             return
         if not self.flushed:
+            play_sfx("error")
             messagebox.showwarning("No Speculative Window", "array1_size is still cached in L1! Flush it first (Step 2) so the bounds check stalls on DRAM.")
             return
+        play_sfx("speculate")
         self.spec_leaked_nibble = self.secret_nibbles[self.selected_byte]
         self.bht_state = 2
         self.rob_state = "Rolled Back (L1 Footprint Live!)"
@@ -304,8 +320,10 @@ class SpectreV1LabGUI:
 
     def reload_sweep(self):
         if self.spec_leaked_nibble is None:
+            play_sfx("error")
             messagebox.showwarning("No Footprint", "Complete Steps 1 -> 2 -> 3 first to leave a transient L1 cache footprint!")
             return
+        play_sfx("sweep")
         self.sweep_results = [
             random.randint(48, 68) if i == self.spec_leaked_nibble else random.randint(255, 315)
             for i in range(16)
@@ -324,10 +342,12 @@ class SpectreV1LabGUI:
         guess = self.key_entry.get().strip().upper()
         expected = "".join(f"{v:X}" for v in self.secret_nibbles)
         if guess == expected:
+            play_sfx("success")
             self.btn_tech.config(state="normal", text="🔬 Section B: Tech Deep Dive", bg="#9333ea", fg="white")
             self.status_label.config(text="SECTION A CLEARED! Section B is now UNLOCKED — complete the Final Exam to earn Certification!", fg="#22c55e")
             self.show_section_b_checkpoint(expected)
         else:
+            play_sfx("error")
             messagebox.showerror("Incorrect Secret Key", "Key mismatch! Exfiltrate all 4 kernel secret nibbles (Bytes 0–3) via the 4-step Spectre loop and submit the 4 hex characters.")
 
     def show_section_b_checkpoint(self, expected_key):
@@ -372,6 +392,7 @@ class SpectreV1LabGUI:
                 messagebox.showerror("Q2 Incorrect", "`lfence` speculation barriers and branchless index masking mitigate Spectre v1!", parent=dialog)
                 return
             dialog.destroy()
+            play_sfx("victory")
             self.show_certification_popup(expected_key)
 
         btn_row = tk.Frame(dialog, bg="#070b14")
