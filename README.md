@@ -2,7 +2,9 @@
 
 An interactive 4-part computer architecture and hardware security lab built around **real-world microarchitectural vulnerabilities**, playable immediately in any browser via **GitHub Pages** (zero installation) or locally as a **Python 3 / Tkinter desktop suite** (standard library only — no `pip install` required).
 
-👉 **[Launch Silicon Breach on GitHub Pages](https://geconn311.github.io/ACPA-Project/)**
+👉 **[Launch Silicon Breach on GitHub Pages](https://geconn311.github.io/ACPA-Project/)**  
+🎧 **[Listen to the 5-Minute Audio Introduction (`Recording.mp3`)](Recording.mp3)** ([Direct Download](https://github.com/geconn311/ACPA-Project/raw/main/Recording.mp3))  
+📄 **[Read the Final Two-Page Report (`FINAL_REPORT.md`)](FINAL_REPORT.md)**
 
 - **Target Audience:** Undergraduate Computer Architecture / Cybersecurity students
 - **Estimated Completion Time:** ~25–35 minutes (all 4 labs + Section B verification exams)
@@ -15,7 +17,7 @@ An interactive 4-part computer architecture and hardware security lab built arou
 ### Option A: Browser (Recommended — Zero Setup)
 1. Open **[https://geconn311.github.io/ACPA-Project/](https://geconn311.github.io/ACPA-Project/)** (or open `index.html` locally in Chrome, Edge, Firefox, or Safari).
 2. Read the persistent **Left Instructions Sidebar** for each lab and complete **Section A (Live Hardware Simulation)** followed by **Section B (Hardware Deep Dive & Verification Exam)** to unlock the next part.
-3. Click **🔊 Audio** in the top bar for scenario-matched procedural soundtracks (distinct synth themes for Parts 1–4 & Certification).
+3. Click **🔇 Music** and **🔔 SFX** in the top bar for scenario-matched procedural soundtracks (distinct synth themes for Parts 1–4 & Certification) and hardware/UI sound effects.
 
 ### Option B: Native Desktop Suite (Python 3)
 ```bash
@@ -60,5 +62,5 @@ Every part enforces **locked progression** so students cannot skip labs or bypas
 ---
 
 ## 📄 Course Deliverables
+- [`Recording.mp3`](Recording.mp3) ([Direct Download](https://github.com/geconn311/ACPA-Project/raw/main/Recording.mp3)) — Five-minute audio introduction to *Silicon Breach*
 - [`FINAL_REPORT.md`](FINAL_REPORT.md) — Two-page final project report (Motivation, Design & Implementation, Testing/Revisions/Lessons Learned)
-- [`PRESENTATION_SCRIPT.md`](PRESENTATION_SCRIPT.md) — Five-minute voice-only presentation script
